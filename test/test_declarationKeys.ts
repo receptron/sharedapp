@@ -89,7 +89,10 @@ test("the keys the rules do not read, pinned by kind", () => {
   ]);
   assert.deepEqual(keysOfKind("pageEnforced"), ["public.submit.*.maxBytes"]);
   assert.deepEqual(keysOfKind("notPermission"), [
-    "agents",
+    "agents[].collections",
+    "agents[].id",
+    "agents[].instruction",
+    "agents[].watch",
     "aid",
     "aidEnv",
     "collections.*.aggregate",
