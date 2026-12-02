@@ -45,3 +45,28 @@ test("a writer's create in a capacity collection names capacity as a condition",
   assert.deepEqual(conditionsOf("entries"), ["collections.*.capacity"]);
   assert.deepEqual(conditionsOf("open"), []);
 });
+
+test("every create grant cites capacity — writer, assignee and submission — and no update or delete does", () => {
+  const STYLIST = "stylist@event.jp";
+  const parsed = AuthoredAppZ.parse({
+    aid: "app_cap",
+    members: { [OWNER]: { "*": "owner" }, [STYLIST]: { entries: "assignee" } },
+    collections: { entries: { capacity: 8, assigneeField: "staff" } },
+    public: {
+      enabled: true,
+      submit: { entries: { auth: "verifiedEmail", emailField: "who", idFrom: "auth.uid", createFields: ["who"], selfDelete: undefined } },
+    },
+  });
+  const row = aclMatrix(parsed).collections.find((entry) => entry.cid === "entries");
+  assert.ok(row, "no row for entries");
+  const creates = [row.cells.owner.create, row.cells.assignee.create, row.cells.visitor.create].map((grants) => grants.map((entry) => entry.rows));
+  assert.deepEqual(creates, [["all", "submit"], ["own", "submit"], ["submit"]]);
+  [row.cells.owner, row.cells.assignee, row.cells.visitor].forEach((cell) => {
+    cell.create.forEach((entry) => {
+      assert.ok(entry.conditions.includes("collections.*.capacity"), `${entry.rows} create does not cite capacity`);
+    });
+    [...cell.update, ...cell.delete].forEach((entry) => {
+      assert.equal(entry.conditions.includes("collections.*.capacity"), false, `${entry.rows} update/delete cites capacity`);
+    });
+  });
+});
