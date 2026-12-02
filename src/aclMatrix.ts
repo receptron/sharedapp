@@ -83,7 +83,7 @@ const grant = (rows: AclRows, basis: string[], conditions: string[] = []): AclGr
 /** The keys of `object` that carry a value — a key holding `undefined` declares nothing. */
 const presentKeys = (object: object | undefined): string[] =>
   Object.entries(object ?? {})
-    .filter(([, value]) => value !== undefined)
+    .filter(([, value]: [string, unknown]) => value !== undefined)
     .map(([key]) => key);
 
 /** Which of `keys` are declared in `object`, spelled as DECLARATION_KEYS paths under `prefix`. */
