@@ -86,6 +86,10 @@ export interface ArticleFields {
 export interface NormalizedView {
   id: string;
   audience: ViewAudience;
+  /** See `ViewZ.title`. Absent when the author wrote none, so an app that never declared one
+   *  projects the document it projected before the key existed. `views[]` only, for `limit`'s
+   *  reason: `public.view` is the older spelling and is not extended. */
+  title?: string;
   /** The author's HTML. Optional in the TYPE and required of every view — the
    *  legacy `public.view` spelling has no other shape, and `viewSourceProblems`
    *  is where its absence is refused. */
@@ -166,6 +170,7 @@ function declaredViews(app: AuthoredApp): NormalizedViewsResult {
   const views: NormalizedView[] = (authored ?? []).map((view, index): NormalizedView => ({
     id: view.id,
     audience: view.audience,
+    ...(view.title === undefined ? {} : { title: view.title }),
     ...(view.path === undefined ? {} : { path: view.path }),
     ...(view.article === undefined ? {} : { article: view.article }),
     collections: view.collections,
@@ -446,7 +451,7 @@ export interface AppViewConfigDoc extends Record<string, unknown> {
   /** The version of the publish contract these documents keep — see `appProtocol.ts`. */
   protocol: string;
   name?: string;
-  views: { id: string; collections: ProjectedViewCollection[]; live?: string[] }[];
+  views: { id: string; title?: string; collections: ProjectedViewCollection[]; live?: string[] }[];
   /** The submit declarations for the collections these views draw, so the page
    *  can show what may be sent rather than discovering it from a denial. */
   submit: Record<string, Record<string, unknown>>;

@@ -168,6 +168,8 @@ export interface PublishedConfigDoc extends Record<string, unknown> {
    *  dataset list, and `publishedAt` beside it is what pins this declaration
    *  to the HTML published in the same run. */
   view?: {
+    /** `views[].title` — the page's display name. Absent when the author wrote none. */
+    title?: string;
     collections: string[];
     live?: string[];
     limit?: Record<string, { rows: number; field: string }>;
@@ -433,6 +435,7 @@ function publicViewProjection(
   app: AuthoredApp,
   view: NormalizedView,
 ): {
+  title?: string;
   collections: string[];
   live?: string[];
   limit?: Record<string, { rows: number; field: string }>;
@@ -443,6 +446,7 @@ function publicViewProjection(
   const limit = Object.fromEntries(capped.flatMap((entry) => (entry.limit === undefined ? [] : [[entry.cid, entry.limit]])));
   const cid = articleCid(view);
   return {
+    ...(view.title === undefined ? {} : { title: view.title }),
     collections: view.collections,
     // THE SECOND ADDRESS: one article at `/a/{slug}/{id}`, drawn from the declaration rather than
     // from the HTML at `config/view` — which goes on drawing `/a/{slug}` whatever this says. A
@@ -671,7 +675,12 @@ export function tierViews(authored: AuthoredApp, audience: Exclude<ViewAudience,
     // it here would tell the page to subscribe to a query it never got. Absent
     // rather than empty when nothing survives — see `NormalizedView.live`.
     const live = (view.live ?? []).filter((cid) => collections.some((scope) => scope.cid === cid));
-    return { id: view.id, collections, ...(view.live === undefined || live.length === 0 ? {} : { live }) };
+    return {
+      id: view.id,
+      ...(view.title === undefined ? {} : { title: view.title }),
+      collections,
+      ...(view.live === undefined || live.length === 0 ? {} : { live }),
+    };
   });
 }
 
