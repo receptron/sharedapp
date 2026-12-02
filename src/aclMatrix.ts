@@ -124,6 +124,18 @@ function readsFor(facts: Facts, role: AclRole): AclGrant[] {
   return strangerReads(facts, role === "visitor" ? "visitor" : "participant");
 }
 
+// --- writes ------------------------------------------------------------------------------------
+//
+// A condition is every declaration key a rule predicate on that path READS, cited when declared —
+// not only the ones that look like restrictions. `submitOnly: false` is still a key the writer
+// branch asks about, and `statusField` is what `transitions` and `sealed` are evaluated against.
+
+/** `initialOk` / `transitionOk`: the status table, and the field it is read from. */
+function statusMachine(facts: Facts): string[] {
+  const table = declared(facts.config, C, ["transitions"]);
+  return table.length === 0 ? [] : [...table, ...declared(facts.config, C, ["statusField"])];
+}
+
 // --- creates: `createWith` ---------------------------------------------------------------------
 
 /** `inWindow`: the bounds a submitter's create or correction must fall between. */
@@ -131,28 +143,48 @@ function windowKeys(submit: AuthoredSubmit | undefined): string[] {
   return declared(submit?.window, `${S}window.`, ["from", "until", "fromField", "untilField"]);
 }
 
-/** What every create is checked against, whichever branch lets it in. */
+/** What every create is checked against, whichever branch lets it in: `initialOk`, `validateOk`,
+ *  `stampOk`, `mirrorClaimed`, `fieldIdOk` (`idIsField`, `idInOk`), `refInOk`. */
 function createConditions(facts: Facts): string[] {
-  return [...declared(facts.config, C, ["transitions", "refIn"]), ...declared(facts.submit, S, ["validate", "stampField", "mirror", "idIn"])];
+  return [
+    ...statusMachine(facts),
+    ...declared(facts.config, C, ["refIn"]),
+    ...declared(facts.submit, S, ["validate", "stampField", "mirror", "idFrom", "idField", "idIn"]),
+  ];
 }
 
-/** `publicCreate` → `submitCreate`: the switch or the roster, the declared audience, the auth stage. */
+/** `publicCreate` → `unpublishedOnCreate`, `submitCreate`: the switch or the roster, the declared
+ *  shape, `authOk`, `uidOk`, the audience, `idOk`, `inWindow`, `gateOk`. */
+function submitConditions(facts: Facts): string[] {
+  const { submit } = facts;
+  const initial = declared(submit, S, ["initialStatus"]);
+  return [
+    ...declared(facts.config, C, ["publishField"]),
+    ...initial,
+    ...(initial.length === 0 ? [] : declared(facts.config, C, ["statusField"])),
+    ...declared(submit, S, ["emailField", "uidField", "uidForm", "audience", "gateOn"]),
+    ...windowKeys(submit),
+  ];
+}
+
 function submitGrant(facts: Facts, role: AclRole): AclGrant | null {
   const { submit } = facts;
   if (submit === undefined) return null;
   if (role === "visitor" && !facts.publicOn) return null;
   if (submit.audience === "participant" && role !== "participant") return null;
   const basis = [`${S}auth`, `${S}createFields`, ...(role === "visitor" ? ["public.enabled"] : ["members"])];
-  const extra = declared(submit, S, ["initialStatus", "audience", "gateOn", "idFrom", "uidField", "emailField"]);
-  return grant("submit", basis, [...extra, ...windowKeys(submit), ...createConditions(facts)]);
+  return grant("submit", basis, unique([...submitConditions(facts), ...createConditions(facts)]));
 }
+
+const unique = (keys: string[]): string[] => [...new Set(keys)];
 
 function createsFor(facts: Facts, role: AclRole): AclGrant[] {
   const grants: AclGrant[] = [];
+  const conditions = [...declared(facts.config, C, ["submitOnly"]), ...createConditions(facts)];
   const open = facts.config.submitOnly !== true;
-  if (open && WRITERS.includes(role)) grants.push(grant("all", ["members"], createConditions(facts)));
+  if (open && WRITERS.includes(role)) grants.push(grant("all", ["members"], conditions));
   if (open && role === "assignee" && facts.config.assigneeField !== undefined) {
-    grants.push(grant("own", ["members", `${C}assigneeField`], createConditions(facts)));
+    grants.push(grant("own", ["members", `${C}assigneeField`], conditions));
   }
   const submitted = submitGrant(facts, role);
   if (submitted !== null) grants.push(submitted);
@@ -161,9 +193,19 @@ function createsFor(facts: Facts, role: AclRole): AclGrant[] {
 
 // --- updates: `updateWith` ---------------------------------------------------------------------
 
+/** What every update is checked against before any branch: `immutable`, `transitionOk`,
+ *  `stampHeld`, `idHeld`, `uidHeld`, `refHeld`, `validateOk`. */
 function updateConditions(facts: Facts): string[] {
-  return [...declared(facts.config, C, ["transitions", "refIn"]), ...declared(facts.submit, S, ["validate", "stampField", "idFrom", "uidField"])];
+  return [
+    ...declared(facts.config, C, ["immutable"]),
+    ...statusMachine(facts),
+    ...declared(facts.config, C, ["refIn"]),
+    ...declared(facts.submit, S, ["stampField", "idFrom", "idField", "uidField", "validate"]),
+  ];
 }
+
+/** The assignee and self branches add `publishHeld`: neither may set the publish flag. */
+const publishHeld = (facts: Facts): string[] => declared(facts.config, C, ["publishField"]);
 
 /** `ownRow && !finalize && inWindow && selfWriteOk`: the submitter's own correction or move. */
 function selfUpdateGrant(facts: Facts): AclGrant | null {
@@ -172,16 +214,18 @@ function selfUpdateGrant(facts: Facts): AclGrant | null {
   if (submit === undefined || binding.length === 0 || submit.finalize === true || config.statusField === undefined) return null;
   const moves = declared(submit, S, ["selfUpdate", "selfTransitions"]);
   if (moves.length === 0) return null;
-  return grant("own", [...binding, `${C}statusField`, ...moves], [...windowKeys(submit), ...updateConditions(facts)]);
+  const conditions = [...declared(submit, S, ["finalize"]), ...windowKeys(submit), ...updateConditions(facts), ...publishHeld(facts)];
+  return grant("own", [...binding, `${C}statusField`, ...moves], unique(conditions));
 }
 
 function updatesFor(facts: Facts, role: AclRole): AclGrant[] {
   if (facts.config.immutable === true) return [];
   const grants: AclGrant[] = [];
-  if (facts.config.mirrorOf !== undefined) grants.push(grant("all", [`${C}mirrorOf`]));
-  if (WRITERS.includes(role)) grants.push(grant("all", ["members"], updateConditions(facts)));
+  const common = updateConditions(facts);
+  if (facts.config.mirrorOf !== undefined) grants.push(grant("all", [`${C}mirrorOf`], common));
+  if (WRITERS.includes(role)) grants.push(grant("all", ["members"], common));
   if (role === "assignee" && facts.config.assigneeField !== undefined) {
-    grants.push(grant("own", ["members", `${C}assigneeField`], updateConditions(facts)));
+    grants.push(grant("own", ["members", `${C}assigneeField`], [...common, ...publishHeld(facts)]));
   }
   const self = selfUpdateGrant(facts);
   if (self !== null) grants.push(self);
@@ -190,8 +234,15 @@ function updatesFor(facts: Facts, role: AclRole): AclGrant[] {
 
 // --- deletes: `deleteWith` ---------------------------------------------------------------------
 
+/** `immutable`, `sealedNow` (the sealed statuses, read off the status field), `mirrorReleased`. */
 function deleteConditions(facts: Facts): string[] {
-  return [...declared(facts.config, C, ["sealed"]), ...declared(facts.submit, S, ["mirror"])];
+  const sealed = declared(facts.config, C, ["sealed"]);
+  return [
+    ...declared(facts.config, C, ["immutable"]),
+    ...sealed,
+    ...(sealed.length === 0 ? [] : declared(facts.config, C, ["statusField"])),
+    ...declared(facts.submit, S, ["mirror"]),
+  ];
 }
 
 function selfDeleteGrant(facts: Facts): AclGrant | null {
@@ -199,7 +250,7 @@ function selfDeleteGrant(facts: Facts): AclGrant | null {
   const binding = ownBinding(submit);
   if (submit?.selfDelete === undefined || binding.length === 0 || config.statusField === undefined) return null;
   const deadline = submit.window?.withdrawUntilField === undefined ? [] : [`${S}window.withdrawUntilField`];
-  return grant("own", [...binding, `${C}statusField`, `${S}selfDelete`], [...deadline, ...deleteConditions(facts)]);
+  return grant("own", [...binding, `${C}statusField`, `${S}selfDelete`], unique([...deadline, ...deleteConditions(facts)]));
 }
 
 function deletesFor(facts: Facts, role: AclRole): AclGrant[] {

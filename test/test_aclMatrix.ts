@@ -105,7 +105,11 @@ test("a writer deletes whatever writerDelete says — the key is reported as pag
     { key: "collections.*.writerDelete", kind: "drawn" },
     { key: "public.submit.*.maxBytes", kind: "pageEnforced" },
   ]);
-  assert.deepEqual(cell(withButton, "bookings", "owner", "delete")[0]?.conditions, ["collections.*.sealed", "public.submit.*.mirror"]);
+  assert.deepEqual(cell(withButton, "bookings", "owner", "delete")[0]?.conditions, [
+    "collections.*.sealed",
+    "collections.*.statusField",
+    "public.submit.*.mirror",
+  ]);
 });
 
 test("submitOnly closes the writer's own create but not the submit path the roster may use", () => {
@@ -178,6 +182,105 @@ test("the fields a reader is handed are the row's, drawn or not", () => {
 
 test("an app with only a roster has an owner and no rows", () => {
   assert.deepEqual(aclMatrix(app({})), { rewriters: [OWNER], collections: [] });
+});
+
+// --- conditions: every key a predicate on the path reads, exactly ---------------------------------
+
+/** Everything a write path can be narrowed by, declared at once, so each exact list below would lose
+ *  a key the moment the matrix stopped citing it. */
+const everything = () =>
+  salon(
+    { submitOnly: false, immutable: false, publishField: "shown", refIn: { ref: "slot", collection: "slots" } },
+    {
+      uidField: "uid",
+      validate: { required: ["slot"] },
+      stampField: "at",
+      window: { from: "2026-01-01T00:00:00Z", until: "2027-01-01T00:00:00Z", withdrawUntilField: { ref: "slot", collection: "slots", field: "closes" } },
+      gateOn: { phase: "open", match: "phase" },
+      finalize: false,
+    },
+  );
+
+const conditionsOf = (role: AclRole, op: Op, rowsWanted: string): string[] => {
+  const found = cell(aclMatrix(everything()), "bookings", role, op).find((entry) => entry.rows === rowsWanted);
+  assert.ok(found, `no ${rowsWanted} grant for ${role} ${op}`);
+  return found.conditions;
+};
+
+const CREATE_COMMON = [
+  "collections.*.transitions",
+  "collections.*.statusField",
+  "collections.*.refIn",
+  "public.submit.*.validate",
+  "public.submit.*.stampField",
+  "public.submit.*.mirror",
+  "public.submit.*.idFrom",
+  "public.submit.*.idField",
+  "public.submit.*.idIn",
+];
+const UPDATE_COMMON = [
+  "collections.*.immutable",
+  "collections.*.transitions",
+  "collections.*.statusField",
+  "collections.*.refIn",
+  "public.submit.*.stampField",
+  "public.submit.*.idFrom",
+  "public.submit.*.idField",
+  "public.submit.*.uidField",
+  "public.submit.*.validate",
+];
+const DELETE_COMMON = ["collections.*.immutable", "collections.*.sealed", "collections.*.statusField", "public.submit.*.mirror"];
+
+test("a writer's and an assignee's create cite submitOnly and every createWith predicate", () => {
+  assert.deepEqual(conditionsOf("editor", "create", "all"), ["collections.*.submitOnly", ...CREATE_COMMON]);
+  assert.deepEqual(conditionsOf("assignee", "create", "own"), ["collections.*.submitOnly", ...CREATE_COMMON]);
+});
+
+test("a submission cites the publish flag, the declared shape, the auth stage, the window and the gate", () => {
+  assert.deepEqual(conditionsOf("visitor", "create", "submit"), [
+    "collections.*.publishField",
+    "public.submit.*.initialStatus",
+    "collections.*.statusField",
+    "public.submit.*.emailField",
+    "public.submit.*.uidField",
+    "public.submit.*.gateOn",
+    "public.submit.*.window.from",
+    "public.submit.*.window.until",
+    "collections.*.transitions",
+    "collections.*.refIn",
+    "public.submit.*.validate",
+    "public.submit.*.stampField",
+    "public.submit.*.mirror",
+    "public.submit.*.idFrom",
+    "public.submit.*.idField",
+    "public.submit.*.idIn",
+  ]);
+});
+
+test("updates cite every updateWith predicate, and the assignee and self branches the publish flag", () => {
+  assert.deepEqual(conditionsOf("editor", "update", "all"), UPDATE_COMMON);
+  assert.deepEqual(conditionsOf("assignee", "update", "own"), [...UPDATE_COMMON, "collections.*.publishField"]);
+  assert.deepEqual(conditionsOf("visitor", "update", "own"), [
+    "public.submit.*.finalize",
+    "public.submit.*.window.from",
+    "public.submit.*.window.until",
+    ...UPDATE_COMMON,
+    "collections.*.publishField",
+  ]);
+});
+
+test("deletes cite immutable, the seal and the field it reads, the mirror, and the withdrawal deadline", () => {
+  assert.deepEqual(conditionsOf("owner", "delete", "all"), DELETE_COMMON);
+  assert.deepEqual(conditionsOf("assignee", "delete", "own"), DELETE_COMMON);
+  assert.deepEqual(conditionsOf("visitor", "delete", "own"), ["public.submit.*.window.withdrawUntilField", ...DELETE_COMMON]);
+});
+
+test("statusField is cited only where something is evaluated against it", () => {
+  const bare = aclMatrix(salon({ transitions: undefined, sealed: undefined }, { initialStatus: undefined }));
+  const writerCreate = cell(bare, "bookings", "editor", "create")[0]?.conditions ?? [];
+  const writerDelete = cell(bare, "bookings", "editor", "delete")[0]?.conditions ?? [];
+  assert.equal(writerCreate.includes("collections.*.statusField"), false);
+  assert.equal(writerDelete.includes("collections.*.statusField"), false);
 });
 
 test("every key a grant rests on is one the rules read", () => {
