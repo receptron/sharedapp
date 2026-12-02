@@ -127,3 +127,7 @@ export {
 // The standing job a published app asks an agent sitting at it to do: the declaration, where each
 // audience's brief is published, and what a reader is entitled to make of it.
 export { agentsFor, agentCids, agentTierCids, AGENT_ID_PATTERN, AGENT_INSTRUCTION_MAX, RESERVED_AGENT_IDS, type ProjectedAgent } from "./appAgents.js";
+
+// Who can do what, read off the declaration: every collection against every kind of reader, each
+// cell naming the keys the rules decide it by.
+export { aclMatrix, ACL_ROLES, type AclMatrix, type AclCollectionRow, type AclCell, type AclGrant, type AclRole, type AclRows } from "./aclMatrix.js";
