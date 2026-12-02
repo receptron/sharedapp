@@ -215,6 +215,14 @@ const CollectionConfigZ = z
      *  DELETE only — a sealed record's other fields can still be corrected.
      *  What it cannot do is stop existing. */
     sealed: z.array(z.string().trim().min(1)).optional(),
+    /** The most rows this collection ever takes. Rules cannot count documents, so the count is a
+     *  document of its own (`apps/{aid}/counters/{cid}`, created by publish) and every create must
+     *  step it by one in the same commit, naming the new row.
+     *
+     *  UP ONLY: a deleted row does not give its seat back, so this caps how many rows were EVER
+     *  created, and the owner resets the counter to reopen seats. A counter clients could lower is
+     *  one anybody signed in could lower, and then exceed the ceiling by as much again. */
+    capacity: z.number().int().positive().optional(),
     peerVisibility: z.enum(["public", "hidden"]).optional(),
     revealGated: z.boolean().optional(),
     gatedFrom: NameZ.optional(),

@@ -146,11 +146,11 @@ function windowKeys(submit: AuthoredSubmit | undefined): string[] {
 }
 
 /** What every create is checked against, whichever branch lets it in: `initialOk`, `validateOk`,
- *  `stampOk`, `mirrorClaimed`, `fieldIdOk` (`idIsField`, `idInOk`), `refInOk`. */
+ *  `stampOk`, `mirrorClaimed`, `fieldIdOk` (`idIsField`, `idInOk`), `refInOk`, `capacityOk`. */
 function createConditions(facts: Facts): string[] {
   return [
     ...statusMachine(facts),
-    ...declared(facts.config, C, ["refIn"]),
+    ...declared(facts.config, C, ["refIn", "capacity"]),
     ...declared(facts.submit, S, ["validate", "stampField", "mirror", "idFrom", "idField", "idIn"]),
   ];
 }

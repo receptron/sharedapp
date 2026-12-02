@@ -567,6 +567,25 @@ export interface AppSlugDoc extends Record<string, unknown> {
 }
 
 export const appSlugDoc = (aid: string, published: boolean): AppSlugDoc => ({ aid, published });
+/** The seat counters' parent path — one document per `capacity` collection, id = cid. */
+export const appCountersPath = (aid: string): string => `apps/${aid}/counters`;
+
+/** A seat counter as publish CREATES it: no seat taken yet. */
+export interface CounterDoc extends Record<string, unknown> {
+  count: number;
+}
+
+/** The counters a declaration needs, in their initial state.
+ *
+ *  CREATE-IF-ABSENT, never overwrite: republishing must not reset a counter, because a reset hands
+ *  out every seat again. A collection declaring `capacity` with no counter takes nothing — the
+ *  rules read the counter and an absent one is an evaluation error — so a publish that skipped this
+ *  closes the collection rather than opening it. Unpublish removes them with the app. */
+export const initialCounters = (app: AuthoredApp): { cid: string; doc: CounterDoc }[] =>
+  Object.entries(app.collections ?? {})
+    .filter(([, config]) => config.capacity !== undefined)
+    .map(([cid]) => ({ cid, doc: { count: 0 } }));
+
 /** The public-config documents' parent path. */
 export const appConfigPath = (aid: string): string => `apps/${aid}/config`;
 
