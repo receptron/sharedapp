@@ -483,10 +483,21 @@ const PublicZ = z
  *  `collections` is declared rather than inferred, for the reason `public.view`
  *  gives: an inferred list renders a perfect page with no data in it, and
  *  nothing anywhere says why. */
+/** The longest view title — it is one line in a page chooser, not a heading. */
+const VIEW_TITLE_MAX_CHARS = 100;
+
 const ViewZ = z
   .object({
     id: z.string().trim().min(1),
     audience: z.enum(VIEW_AUDIENCES),
+    /** What a person is shown for this page where the platform lists the app's pages — the
+     *  chooser at `/m/{slug}` when a tier has more than one.
+     *
+     *  Separate from `id` because the id is a DOCUMENT ID and keeps its grammar: lowercase ASCII,
+     *  no spaces, and easily one letter away from a collection listed on the same screen
+     *  (`record` beside `records`). Absent, the chooser prints the id as it always has. Not a
+     *  permission: it is published to the tier that reads the page and nowhere else. */
+    title: z.string().trim().min(1).max(VIEW_TITLE_MAX_CHARS).optional(),
     /** The HTML file this page is drawn from, relative to the repository root.
      *
      *  REQUIRED — optional here and demanded by `normalizeViews`, so the

@@ -100,6 +100,7 @@ export const DECLARATION_KEYS: Readonly<Record<string, DeclarationKeyKind>> = {
   "public.submit.*.gateOn": "rules",
 
   "views[].id": "notPermission",
+  "views[].title": "notPermission",
   // Decides which tier document the page and its projection land on, and the rules guard each tier.
   "views[].audience": "rules",
   "views[].path": "notPermission",

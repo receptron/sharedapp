@@ -101,6 +101,7 @@ test("the keys the rules do not read, pinned by kind", () => {
     "theme",
     "views[].id",
     "views[].path",
+    "views[].title",
     "views[].type",
   ]);
 });
