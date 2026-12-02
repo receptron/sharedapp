@@ -94,12 +94,14 @@ function declared(object: object | undefined, prefix: string, keys: readonly str
 
 // --- reads: `readWith` -------------------------------------------------------------------------
 
-/** `ownRow`: the declared ways a row is bound to whoever submitted it. */
+/** `ownRow`: the declared ways a row is bound to whoever submitted it, with every key the binding
+ *  is computed from — `pseudonymId` reads `idField` for `pseudonym+field`, `uidValue` reads `uidForm`. */
 function ownBinding(submit: AuthoredSubmit | undefined): string[] {
   if (submit === undefined) return [];
-  const byId = submit.idFrom === "auth.uid" || submit.idFrom === "pseudonym" || submit.idFrom === "pseudonym+field";
-  const byIdField = submit.idFrom === "auth.uid+field" && submit.idField !== undefined;
-  return [...(byId ? [`${S}idFrom`] : []), ...(byIdField ? [`${S}idFrom`, `${S}idField`] : []), ...declared(submit, S, ["emailField", "uidField"])];
+  const byId = submit.idFrom === "auth.uid" || submit.idFrom === "pseudonym";
+  const byIdField = (submit.idFrom === "auth.uid+field" || submit.idFrom === "pseudonym+field") && submit.idField !== undefined;
+  const byUid = submit.uidField === undefined ? [] : declared(submit, S, ["uidField", "uidForm"]);
+  return [...(byId ? [`${S}idFrom`] : []), ...(byIdField ? [`${S}idFrom`, `${S}idField`] : []), ...declared(submit, S, ["emailField"]), ...byUid];
 }
 
 function strangerReads(facts: Facts, role: "visitor" | "participant"): AclGrant[] {
@@ -267,13 +269,24 @@ function deletesFor(facts: Facts, role: AclRole): AclGrant[] {
 
 // --- the row ------------------------------------------------------------------------------------
 
+type AuthoredView = NonNullable<AuthoredApp["views"]>[number];
+
+/** The `views[]` keys of one view that are about `cid`. */
+function viewKeysNaming(view: AuthoredView, cid: string): string[] {
+  const named: [string, boolean][] = [
+    ["views[].collections", view.collections.includes(cid)],
+    ["views[].live", (view.live ?? []).includes(cid)],
+    ["views[].article", view.article?.collection === cid],
+    ["views[].ownRead", (view.ownRead ?? []).includes(cid)],
+    ["views[].limit", view.limit !== undefined && Object.hasOwn(view.limit, cid)],
+  ];
+  return named.filter(([, applies]) => applies).map(([key]) => key);
+}
+
 function pageOnlyKeys(facts: Facts): AclCollectionRow["pageOnly"] {
   const collectionKeys = presentKeys(facts.config).map((key) => `${C}${key}`);
   const submitKeys = presentKeys(facts.submit).map((key) => `${S}${key}`);
-  const viewKeys = (facts.app.views ?? []).flatMap((view) => [
-    ...((view.ownRead ?? []).includes(facts.cid) ? ["views[].ownRead"] : []),
-    ...(view.limit !== undefined && Object.hasOwn(view.limit, facts.cid) ? ["views[].limit"] : []),
-  ]);
+  const viewKeys = (facts.app.views ?? []).flatMap((view) => viewKeysNaming(view, facts.cid));
   return [...new Set([...collectionKeys, ...submitKeys, ...viewKeys])].sort(byText).flatMap((key) => {
     const kind = DECLARATION_KEYS[key];
     return kind === undefined || kind === "rules" ? [] : [{ key, kind }];
@@ -300,6 +313,20 @@ function rowFor(app: AuthoredApp, cid: string): AclCollectionRow {
 }
 
 /** Every collection the declaration names anywhere a reader could reach it. */
+/** Collections a rule builds a path into from the declaration (`mirror`, `idIn`, the window
+ *  references, `mirrorOf`, `refIn`), which may be named nowhere else. */
+function referencedCollections(app: AuthoredApp): string[] {
+  const fromSubmits = Object.values(app.public?.submit ?? {}).flatMap((submit) => [
+    submit.mirror,
+    submit.idIn?.collection,
+    submit.window?.fromField?.collection,
+    submit.window?.untilField?.collection,
+    submit.window?.withdrawUntilField?.collection,
+  ]);
+  const fromCollections = Object.values(app.collections ?? {}).flatMap((config) => [config.mirrorOf, config.refIn?.collection]);
+  return [...fromSubmits, ...fromCollections].filter((name): name is string => name !== undefined);
+}
+
 function collectionIds(app: AuthoredApp): string[] {
   const scoped = Object.values(app.members).flatMap((roles) => Object.keys(roles).filter((key) => key !== "*"));
   const named = [
@@ -310,6 +337,7 @@ function collectionIds(app: AuthoredApp): string[] {
     ...(app.participantRead ?? []),
     ...(app.views ?? []).flatMap((view) => view.collections),
     ...scoped,
+    ...referencedCollections(app),
   ];
   return [...new Set(named)].sort(byText);
 }

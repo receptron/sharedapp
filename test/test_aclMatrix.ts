@@ -283,6 +283,84 @@ test("statusField is cited only where something is evaluated against it", () => 
   assert.equal(writerDelete.includes("collections.*.statusField"), false);
 });
 
+// --- own rows, page-only keys and the collection set: every key the declaration supplies ----------
+
+const ownReadBasis = (submit: Record<string, unknown>): string[] => {
+  const own = cell(aclMatrix(salon({}, submit)), "bookings", "visitor", "read").find((entry) => entry.rows === "own");
+  assert.ok(own, "no own read grant");
+  return own.basis;
+};
+
+test("an own row bound by pseudonym+field cites idField, which pseudonymId reads", () => {
+  assert.deepEqual(ownReadBasis({ idFrom: "pseudonym+field", idField: "slot", idIn: undefined, mirror: undefined, emailField: undefined, auth: "anonymous" }), [
+    "public.submit.*.idFrom",
+    "public.submit.*.idField",
+  ]);
+  assert.deepEqual(ownReadBasis({ idFrom: "pseudonym", idField: undefined, idIn: undefined, mirror: undefined, emailField: undefined, auth: "anonymous" }), [
+    "public.submit.*.idFrom",
+  ]);
+});
+
+test("an own row bound by uidField cites uidForm when declared, which uidValue reads", () => {
+  const base = { idFrom: "auto", idField: undefined, idIn: undefined, mirror: undefined, emailField: undefined, auth: "anonymous", uidField: "holder" };
+  assert.deepEqual(ownReadBasis({ ...base, uidForm: "pseudonym" }), ["public.submit.*.uidField", "public.submit.*.uidForm"]);
+  assert.deepEqual(ownReadBasis(base), ["public.submit.*.uidField"]);
+});
+
+const pageOnlyOf = (matrix: AclMatrix, cid: string): string[] => {
+  const row = matrix.collections.find((entry) => entry.cid === cid);
+  assert.ok(row, `no row for ${cid}`);
+  return row.pageOnly.map((entry) => entry.key);
+};
+
+test("pageOnly reports every drawn view key that names the collection, and none that names another", () => {
+  const view = {
+    id: "board",
+    audience: "member",
+    path: "views/board.html",
+    collections: ["bookings", "slots"],
+    live: ["bookings"],
+    ownRead: ["bookings"],
+    limit: { bookings: 20 },
+    article: { collection: "bookings", title: "slot", body: "note" },
+  };
+  const matrix = aclMatrix(salon({}, {}, { views: [view] }));
+  assert.deepEqual(
+    pageOnlyOf(matrix, "bookings").filter((key) => key.startsWith("views[]")),
+    ["views[].article", "views[].collections", "views[].limit", "views[].live", "views[].ownRead"],
+  );
+  assert.deepEqual(
+    pageOnlyOf(matrix, "slots").filter((key) => key.startsWith("views[]")),
+    ["views[].collections"],
+  );
+});
+
+test("a collection named only as a reference target still gets a row", () => {
+  const matrix = aclMatrix(
+    app({
+      collections: { entries: { refIn: { ref: "event", collection: "events" } } },
+      public: {
+        enabled: true,
+        submit: {
+          entries: {
+            auth: "verifiedEmail",
+            emailField: "who",
+            createFields: ["who", "event"],
+            idFrom: "field",
+            idField: "event",
+            idIn: { collection: "seats" },
+            window: { fromField: { ref: "event", collection: "sessions", field: "opensAt" } },
+          },
+        },
+      },
+    }),
+  );
+  assert.deepEqual(
+    matrix.collections.map((row) => row.cid),
+    ["entries", "events", "seats", "sessions"],
+  );
+});
+
 test("every key a grant rests on is one the rules read", () => {
   const fixtures = [
     salon(),
