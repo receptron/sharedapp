@@ -68,6 +68,7 @@ export const DECLARATION_KEYS: Readonly<Record<string, DeclarationKeyKind>> = {
   "collections.*.mirrorOf": "rules",
   "collections.*.refIn": "rules",
   "collections.*.sealed": "rules",
+  "collections.*.capacity": "rules",
   "collections.*.peerVisibility": "rules",
   "collections.*.revealGated": "rules",
   "collections.*.gatedFrom": "rules",
