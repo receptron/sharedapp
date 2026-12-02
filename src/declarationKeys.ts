@@ -31,7 +31,16 @@ export const DECLARATION_KEY_KINDS = ["rules", "drawn", "pageEnforced", "notPerm
 export type DeclarationKeyKind = (typeof DECLARATION_KEY_KINDS)[number];
 
 /** Object paths walked into. `*` is any record key, `[]` any array element; `""` is the app. */
-export const DECLARATION_CONTAINERS: readonly string[] = ["", "collections.*", "public", "public.view", "public.submit.*", "public.submit.*.window", "views[]"];
+export const DECLARATION_CONTAINERS: readonly string[] = [
+  "",
+  "collections.*",
+  "public",
+  "public.view",
+  "public.submit.*",
+  "public.submit.*.window",
+  "views[]",
+  "agents[]",
+];
 
 export const DECLARATION_KEYS: Readonly<Record<string, DeclarationKeyKind>> = {
   // The app's address, not a declaration of access: rules key documents by it, they do not read it.
@@ -43,7 +52,6 @@ export const DECLARATION_KEYS: Readonly<Record<string, DeclarationKeyKind>> = {
   owner: "notPermission",
   members: "rules",
   participantRead: "rules",
-  agents: "notPermission",
   theme: "notPermission",
   protocol: "notPermission",
   // Writes the declaration and the staff pages' HTML to `config/fork`, which the rules let anyone read.
@@ -111,4 +119,11 @@ export const DECLARATION_KEYS: Readonly<Record<string, DeclarationKeyKind>> = {
   "views[].live": "drawn",
   "views[].ownRead": "drawn",
   "views[].limit": "drawn",
+
+  "agents[].id": "notPermission",
+  // Same as a view's: picks which tier document the brief lands on. The brief itself grants nothing.
+  "agents[].audience": "rules",
+  "agents[].instruction": "notPermission",
+  "agents[].watch": "notPermission",
+  "agents[].collections": "notPermission",
 };

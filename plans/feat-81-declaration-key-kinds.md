@@ -12,11 +12,12 @@ Decisions taken from the issue's open list:
 - Four kinds: the issue's three for keys the rules do not read, plus `rules`.
 - Granularity: key names, walked into the containers where siblings differ
   (`collections.*`, `public`, `public.view`, `public.submit.*`, `public.submit.*.window`,
-  `views[]`); other objects (`mail`, `refIn`, `members`, `agents`, `theme`, `shareCard`) are one
+  `views[]`, `agents[]`); other objects (`mail`, `refIn`, `members`, `theme`, `shareCard`) are one
   entry each.
 
 Ground truth: MulmoServer `firestore.rules` on `origin/main`. A key is `rules` when a non-comment
 rule line reads it under its published name. To re-check:
 `git -C ../mulmoserver show origin/main:firestore.rules | grep -v '^\s*//' | grep -w <key>`.
-Judgement calls (no rule reads the key; the effect is by document placement): `forkable` and
-`views[].audience` are `rules`; `agents` is `notPermission` because a brief grants nothing.
+Judgement calls (no rule reads the key; the effect is by document placement): `forkable`,
+`views[].audience` and `agents[].audience` are `rules`. The rest of `agents[]` is `notPermission`:
+a brief grants nothing, but its audience still decides which rule-guarded document carries it.
