@@ -25,7 +25,9 @@
 ## Not here
 
 - MulmoTerminal:
-  - publish creates the counters if they are absent, and unpublish removes them
+  - publish creates the counters if they are absent. Unpublish leaves them: it closes the app to
+    strangers while the roster keeps writing, and a counter recreated at zero by the next publish
+    would hand every seat out again. Only the owner's explicit reset reopens seats.
   - its own create path steps the counter
   - `config/public` `form[cid].capacity`, so the page knows to use the counted write
 - `APP_PROTOCOL` does not move. An older reader that ignores `capacity` sends the plain create, and

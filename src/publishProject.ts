@@ -580,7 +580,8 @@ export interface CounterDoc extends Record<string, unknown> {
  *  CREATE-IF-ABSENT, never overwrite: republishing must not reset a counter, because a reset hands
  *  out every seat again. A collection declaring `capacity` with no counter takes nothing — the
  *  rules read the counter and an absent one is an evaluation error — so a publish that skipped this
- *  closes the collection rather than opening it. Unpublish removes them with the app. */
+ *  closes the collection rather than opening it. Unpublish LEAVES them: the roster keeps writing
+ *  after the app closes to strangers, and a counter recreated at zero would hand out every seat. */
 export const initialCounters = (app: AuthoredApp): { cid: string; doc: CounterDoc }[] =>
   Object.entries(app.collections ?? {})
     .filter(([, config]) => config.capacity !== undefined)
