@@ -737,15 +737,19 @@ function tierConfig(authored: AuthoredApp, audience: Exclude<ViewAudience, "publ
   // exist; it was only what happened to be read.
   const cids = [...new Set([...views.flatMap((view) => view.collections), ...agentTierCids(authored, audience)])];
   const agents = agentsFor(authored, audience);
+  const projectedViews = tierViews(authored, audience, views, authored.participantRead ?? []);
+  // The collections this audience can actually REACH: a view collection `tierViews` dropped (a
+  // participant who cannot read it) is not one, and its capacity would name it to them.
+  const reached = [...projectedViews.flatMap((view) => view.collections.map((scope) => scope.cid)), ...agentTierCids(authored, audience)];
   const config: AppViewConfigDoc = {
     // Every tier carries it, for the reason `projectApp` gives beside the public one: one publish
     // writes them all, and a reader that can draw one and not another is a half-drawn app.
     protocol: protocolFor(authored),
     write: tierWrites(authored, audience, cids),
-    views: tierViews(authored, audience, views, authored.participantRead ?? []),
+    views: projectedViews,
     submit: tierSubmit(authored, cids),
     ...(agents.length === 0 ? {} : { agents }),
-    ...capacityFor(authored, cids),
+    ...capacityFor(authored, reached),
     publishedAt: stamp.publishedAt,
   };
   if (authored.name !== undefined) config.name = authored.name;

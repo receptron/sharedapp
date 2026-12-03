@@ -59,10 +59,10 @@ import { GESTURE_MARK, VIEW_MESSAGE } from "./protocol.js";
  *  A page written before this argument existed simply ignores it.
  *
  *  A THIRD argument, `seats`, is `{ <cid>: <seats left> }` for each collection
- *  that declares a `capacity` — kept current, so "3 left" can be drawn and
- *  redrawn as others sign up. A collection with no entry is UNKNOWN (no
- *  capacity, a counter nobody could read, or a host that does not say): draw
- *  it as neither full nor open. `0` is full.
+ *  that declares a `capacity` — kept current, so the places remaining can be
+ *  drawn and redrawn as others sign up. A collection with no entry is UNKNOWN
+ *  (no capacity, a counter nobody could read, or a host that does not say):
+ *  draw it as neither full nor open. Zero is full.
  *
  *  WHAT A VIEW MAY ASK FOR, and what it may not name. `submit` creates a
  *  record; `transition` and `assign` change one that exists — approve this

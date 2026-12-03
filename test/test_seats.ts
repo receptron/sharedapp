@@ -53,6 +53,22 @@ test("a tier carries the seats of the collections its pages draw, and nothing el
   assert.deepEqual(tierOf(workshop(), "member").capacity, { rooms: 2 });
 });
 
+test("a participant page's collection the participant cannot read carries no capacity", () => {
+  // `secret` has seats, but no rule lets a participant read it, so their view is projected without
+  // it — and its capacity must not name it to them either. `entries` they reach as their own rows.
+  const parsed = workshop({
+    collections: { entries: { capacity: 8, submitOnly: true }, secret: { capacity: 3 } },
+    public: { enabled: true, read: [], submit: { entries: { auth: "verifiedEmail", emailField: "who", createFields: ["who"] } } },
+    views: [{ id: "mine", audience: "participant", path: "views/mine.html", collections: ["entries", "secret"] }],
+  });
+  const roster = tierOf(parsed, "roster");
+  assert.deepEqual(
+    roster.views.flatMap((view) => view.collections.map((scope) => scope.cid)),
+    ["entries"],
+  );
+  assert.deepEqual(roster.capacity, { entries: 8 });
+});
+
 test("a document whose audience reaches no capacity collection carries no key at all", () => {
   // Absent, not `{}`: an app without capacity publishes the documents it published before.
   const plain = workshop({ collections: { entries: { submitOnly: true }, rooms: {}, notes: {} } });
@@ -77,7 +93,9 @@ test("seats left are the capacity minus the count, never below zero", () => {
 });
 
 test("a counter that is missing or holds no count is unknown, never full and never open", () => {
-  for (const counter of [undefined, null, {}, { count: -1 }, { count: 1.5 }, { count: "3" }, { count: Number.NaN }, "3", 3]) {
+  const inheritedCount: Record<string, unknown> = {};
+  assert.ok(Reflect.setPrototypeOf(inheritedCount, { count: 1 }));
+  for (const counter of [undefined, null, {}, { count: -1 }, { count: 1.5 }, { count: "3" }, { count: Number.NaN }, "3", 3, [1], inheritedCount]) {
     assert.equal(seatsLeft(8, counter), undefined, JSON.stringify(counter));
   }
   for (const capacity of [0, -1, 2.5, Number.NaN]) {
@@ -99,7 +117,7 @@ test("seats are handed over for every collection with a capacity and a readable 
 
 test("a document's capacity map keeps only positive whole numbers", () => {
   assert.deepEqual(readCapacities({ entries: 8, rooms: 0, a: -1, b: 2.5, c: "8", d: null }), { entries: 8 });
-  for (const value of [undefined, null, "8", 8, []]) {
+  for (const value of [undefined, null, "8", 8, [], [8]]) {
     assert.deepEqual(readCapacities(value), {}, JSON.stringify(value));
   }
 });
