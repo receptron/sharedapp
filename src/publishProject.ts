@@ -41,6 +41,7 @@ import { protocolFor } from "./appProtocol.js";
 import { shareCardProjection, type ShareCard } from "./shareCard.js";
 import { pageThemeProjection, type PageTheme } from "./pageTheme.js";
 import {
+  indexPart,
   limitFor,
   normalizeViews,
   ownScope,
@@ -263,9 +264,11 @@ function windowMillis(
 
 /** One `public.submit[cid]`, with its window lowered. Everything else passes
  *  through: the rules read these keys by the names the author wrote. */
-function projectSubmit(submit: AuthoredSubmit): Record<string, unknown> {
+function projectSubmit(app: AuthoredApp, cid: string, submit: AuthoredSubmit): Record<string, unknown> {
   const { window, ...rest } = submit;
-  return compact({ ...rest, window: windowMillis(window) });
+  // `index` is declared on the COLLECTION, and a page submitting here writes the copy in the same
+  // commit — so the submit declaration it reads carries it.
+  return compact({ ...rest, window: windowMillis(window), ...indexPart(app, cid) });
 }
 
 /** The roster's addresses as a set, in a stable order.
@@ -333,7 +336,7 @@ export function projectApp(
   existing: Record<string, unknown> | null,
 ): PublishedApp {
   const owner = typeof existing?.owner === "string" ? existing.owner : stamp.uid;
-  const submit = Object.fromEntries(Object.entries(authored.public?.submit ?? {}).map(([cid, spec]) => [cid, projectSubmit(spec)]));
+  const submit = Object.fromEntries(Object.entries(authored.public?.submit ?? {}).map(([cid, spec]) => [cid, projectSubmit(authored, cid, spec)]));
   const publicBlock = authored.public
     ? compact({
         enabled: authored.public.enabled,
@@ -736,7 +739,7 @@ function tierSubmit(authored: AuthoredApp, cids: string[]): Record<string, Recor
   return Object.fromEntries(
     cids.flatMap((cid) => {
       const spec = declared[cid];
-      return spec === undefined ? [] : [[cid, projectSubmit(spec)] as const];
+      return spec === undefined ? [] : [[cid, projectSubmit(authored, cid, spec)] as const];
     }),
   );
 }
