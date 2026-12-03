@@ -1,5 +1,6 @@
 import type { AuthoredMail } from "../publishManifest.js";
 import type { ProjectedViewWrite } from "../appViews.js";
+import { projectedIndexOf } from "./indexWrite.js";
 
 // The `write` half of a tier's projection, READ BACK.
 //
@@ -251,6 +252,8 @@ export const projectedWriteOf = (value: unknown): ProjectedViewWrite | null => {
   // alive. Same order on both sides, or the reader would keep a collection the
   // compiler dropped.
   addCorrectionCaps(write, value);
+  const index = projectedIndexOf(value.index);
+  if (index !== undefined) write.index = index;
   return write;
 };
 

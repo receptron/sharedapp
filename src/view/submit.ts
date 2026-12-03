@@ -33,6 +33,8 @@
 // Design: mulmoterminal `plans/feat-shared-app-preview.md` section 5.
 
 import { idFromSubmitter, idFromSubmitterAndField } from "./idStrategy.js";
+import type { ProjectedIndex } from "../appViews.js";
+import { indexedRecord } from "./indexWrite.js";
 
 /** What this needs from the signed-in account, and nothing more. */
 export interface Submitter {
@@ -68,6 +70,8 @@ export interface SubmitSpec {
   idField?: string | undefined;
   /** A collection whose same-id record is flipped to `taken` by the SAME write. */
   mirror?: string | undefined;
+  /** The collection's `index`: a copy of the declared fields, written by the SAME commit. */
+  index?: ProjectedIndex | undefined;
   /** The field the rules pin to the SERVER's clock on create, and freeze afterwards.
    *
    *  Declared, every create must carry it — the writer branch included — so a host that does not
@@ -367,9 +371,14 @@ export interface PlannedWrite {
   id: string;
   record: Record<string, unknown>;
   mirror?: { cid: string; id: string; state: string };
+  /** The copy of the declared fields, under the same id — `index` present means it, too, goes in
+   *  the same commit. */
+  index?: { cid: string; id: string; record: Record<string, unknown> };
 }
 
 export const plannedWrite = (cid: string, submit: SubmitSpec, id: string, record: Record<string, unknown>): PlannedWrite => {
-  if (submit.mirror === undefined) return { cid, id, record };
-  return { cid, id, record, mirror: { cid: submit.mirror, id, state: MIRROR_TAKEN } };
+  const planned: PlannedWrite = { cid, id, record };
+  if (submit.mirror !== undefined) planned.mirror = { cid: submit.mirror, id, state: MIRROR_TAKEN };
+  if (submit.index !== undefined) planned.index = { cid: submit.index.collection, id, record: indexedRecord(record, submit.index.fields) };
+  return planned;
 };
