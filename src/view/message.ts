@@ -267,8 +267,25 @@ export interface PageAsk {
 
 /** WHAT `after` MAY BE: a Firestore document id, which the host reads to continue after. Anything
  *  that is not one is refused rather than sent to the database: a `/` would address another path,
- *  `.` and `..` are not ids, and a `__name__`-shaped id is reserved. */
-const PAGE_AFTER = /^(?!\.\.?$)(?!__.*__$)[^/]{1,1500}$/u;
+ *  `.` and `..` are not ids, a `__name__`-shaped id is reserved, and one past 1500 bytes is too long. */
+const PAGE_AFTER = /^(?!\.\.?$)(?!__.*__$)[^/]+$/u;
+/** Firestore's cap on a document id, in UTF-8 BYTES — not characters: `é` is two. */
+const MAX_ID_BYTES = 1500;
+const ONE_BYTE_BELOW = 0x80;
+const TWO_BYTES_BELOW = 0x800;
+const THREE_BYTES_BELOW = 0x10000;
+
+/** The UTF-8 length of `text`. A lone surrogate counts as the three bytes of the replacement it is
+ *  encoded as. */
+const utf8Bytes = (text: string): number =>
+  [...text].reduce((total, char) => {
+    const point = char.codePointAt(0) ?? 0;
+    if (point < ONE_BYTE_BELOW) return total + 1;
+    if (point < TWO_BYTES_BELOW) return total + 2;
+    return total + (point < THREE_BYTES_BELOW ? 3 : 4);
+  }, 0);
+
+const isDocumentId = (value: unknown): value is string => typeof value === "string" && PAGE_AFTER.test(value) && utf8Bytes(value) <= MAX_ID_BYTES;
 
 /** Why a page will not be read. `not-a-page` means THIS IS NOT ONE — the caller reads the message as
  *  something else and nobody is waiting. The other two mean it is one and will not be served, so the
@@ -287,7 +304,7 @@ export const readPageMessage = (data: unknown, config: ViewSubmitConfig | null):
     return { ok: false, reason: "not-a-page", requestId: "" };
   }
   const after = data.after;
-  if (typeof data.cid !== "string" || data.cid === "" || (after !== undefined && (typeof after !== "string" || !PAGE_AFTER.test(after)))) {
+  if (typeof data.cid !== "string" || data.cid === "" || (after !== undefined && !isDocumentId(after))) {
     return { ok: false, reason: "invalid-page", requestId: data.requestId };
   }
   if (!(config?.paged ?? []).includes(data.cid)) {
