@@ -317,8 +317,20 @@ test("the projection carries the index's cap with the source's stamp as its orde
   assert.deepEqual(limitFor(app, view, { cid: "article-index", scope: "all" }), {
     cid: "article-index",
     scope: "all",
-    limit: { rows: 200, field: "publishedAt" },
+    limit: { rows: 200, field: "publishedAt", paged: true },
   });
+});
+
+test("only an index's cap is paged: a capped source is the window it always was", () => {
+  const app = parse({
+    ...magazine(),
+    views: [{ id: "public", audience: "public", path: "views/home.html", collections: ["articles"], limit: { articles: 10 } }],
+  });
+  const views = normalizeViews(app);
+  assert.ok(views.ok);
+  const [view] = views.views;
+  assert.ok(view !== undefined);
+  assert.deepEqual(limitFor(app, view, { cid: "articles", scope: "all" }).limit, { rows: 10, field: "publishedAt" });
 });
 
 // --- the ACL reading ----------------------------------------------------------------------------

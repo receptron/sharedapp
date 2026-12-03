@@ -188,6 +188,18 @@ test("a host that throws SYNCHRONOUSLY is still an answer", async () => {
   assert.deepEqual(await settled(far), { type: VIEW_MESSAGE.lookupResult, requestId: "r1", known: false, found: false });
 });
 
+test("a host whose defect hook throws too still answers the page first", async () => {
+  const { far } = open({
+    lookup: () => Promise.reject(new Error("denied")),
+    defect: () => {
+      throw new Error("the hook itself is broken");
+    },
+  });
+  far.send(ask({}));
+  const answered = await settled(far);
+  assert.deepEqual(answered, { type: VIEW_MESSAGE.lookupResult, requestId: "r1", known: false, found: false });
+});
+
 test("a name every object has is not a collection this app declared", () => {
   // `config.submit.constructor` is a function, so a membership test written as `!== undefined`
   // called it a declared collection — and sent the host off to look up a row in a collection the

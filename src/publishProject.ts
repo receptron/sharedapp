@@ -58,6 +58,7 @@ import {
   type ProjectedViewCollection,
   type ProjectedViewWrite,
   type ViewAudience,
+  type ViewCap,
 } from "./appViews.js";
 import { agentsFor, agentTierCids, type ProjectedAgent } from "./appAgents.js";
 import type { AuthoredApp, AuthoredSubmit } from "./publishManifest.js";
@@ -179,7 +180,7 @@ export interface PublishedConfigDoc extends Record<string, unknown> {
     title?: string;
     collections: string[];
     live?: string[];
-    limit?: Record<string, { rows: number; field: string }>;
+    limit?: Record<string, ViewCap>;
     /** THE ARTICLE PAGE the runtime draws at `/a/{slug}/{id}` — beside the HTML this document is
      *  paired with, never instead of it. Declared here as well as emitted, because a consumer that
      *  has to cast to reach a key is a consumer that will read it wrong: this is the type the
@@ -447,7 +448,7 @@ function publicViewProjection(
   title?: string;
   collections: string[];
   live?: string[];
-  limit?: Record<string, { rows: number; field: string }>;
+  limit?: Record<string, ViewCap>;
   article?: (ArticleFields & { collection: string }) | undefined;
   hue?: number | undefined;
 } {

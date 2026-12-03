@@ -71,6 +71,7 @@ export {
   type ProjectedIndex,
   type ProjectedViewWrite,
   type ViewAudience,
+  type ViewCap,
 } from "./appViews.js";
 
 // Authored -> written: one projection, and where each document lives. There is no deploy half any

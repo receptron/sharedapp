@@ -47,6 +47,15 @@ export const VIEW_MESSAGE = {
    *  except into an article of the app they are already reading — a property of
    *  the shape rather than of a check. */
   open: "mc-public-view:open",
+  /** A view asking for the NEXT rows of an index past the window it was handed — the rows a
+   *  `limit` left out.
+   *
+   *  It names a collection and, optionally, the id of the last row it already has. The host builds
+   *  the query: the order, the page size and the collection all come from the declaration, so a page
+   *  can ask for "more" and nothing else. Only an index — a collection the rules keep as a copy of
+   *  another (`indexOf`) — may be paged: its rows are small by construction, which is what makes a
+   *  "more" that a reader pays for affordable at all. */
+  page: "mc-public-view:page",
   /** The answer to a `submit` OR an `intent` — one name, because the view
    *  settles both from the same map keyed by `requestId`. */
   result: "mc-public-view:submitResult",
@@ -59,6 +68,10 @@ export const VIEW_MESSAGE = {
    *  `{ opened }`, and a page told `{ ok: false }` instead would report a refusal
    *  where the honest answer is "this host does not navigate". */
   openResult: "mc-public-view:openResult",
+  /** The answer to a `page`. Its own name for `lookupResult`'s reason: `{ known, rows, more }` says
+   *  "nobody looked" with `known: false`, and a page reading `{ ok: false }` instead would draw an
+   *  empty list as the end of the index. */
+  pageResult: "mc-public-view:pageResult",
   /** The frame reporting something about ITSELF that the browser would
    *  otherwise swallow: an uncaught error, a rejected promise nobody handled,
    *  a modal the sandbox ignores.
