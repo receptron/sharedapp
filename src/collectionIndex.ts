@@ -29,7 +29,7 @@
 //
 // Pure: the declaration in, lines out.
 
-import type { CollectionSchema } from "@mulmoclaude/core/collection";
+import { COMPUTED_TYPES, type CollectionSchema } from "@mulmoclaude/core/collection";
 import { aclMatrix, type AclGrant, type AclRole } from "./aclMatrix.js";
 import type { AuthoredApp, AuthoredCollectionConfig } from "./publishManifest.js";
 
@@ -230,7 +230,7 @@ export function indexSchemaProblems(schemaOf: ReadonlyMap<string, CollectionSche
   if (index === undefined || source === undefined || copy === undefined) return [];
   const missing = index.fields.filter((field) => !Object.hasOwn(source.fields, field));
   const unfillable = Object.entries(copy.fields)
-    .filter(([field, spec]) => spec.required === true && field !== copy.primaryKey && !index.fields.includes(field))
+    .filter(([field, spec]) => spec.required === true && storedOnRow(field, spec.type, copy.primaryKey) && !index.fields.includes(field))
     .map(([field]) => field);
   return [
     ...missing.map(
@@ -246,3 +246,9 @@ export function indexSchemaProblems(schemaOf: ReadonlyMap<string, CollectionSche
     ),
   ];
 }
+
+/** Whether a row must carry `field` itself. The primary key is filled from the document id, and a
+ *  computed kind (core's `COMPUTED_TYPES`) is never stored — the record check skips both, so
+ *  `required` on them asks nothing of a copy. */
+const storedOnRow = (field: string, type: CollectionSchema["fields"][string]["type"], primaryKey: string): boolean =>
+  field !== primaryKey && !COMPUTED_TYPES.has(type);

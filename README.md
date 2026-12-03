@@ -101,8 +101,8 @@ side of it.
 
 `@mulmoclaude/core` is a **peer** dependency, for the parts that have other users over
 there and would circle back if they moved: `isValidCollectionName`,
-`isSafeCustomViewPath`, `parseAppManifest` (the one statement of the `aid` rule), and the
-`CollectionSchema` types. Depending on core does not undo
+`isSafeCustomViewPath`, `parseAppManifest` (the one statement of the `aid` rule),
+`COMPUTED_TYPES` (which field kinds are never stored), and the `CollectionSchema` types. Depending on core does not undo
 the point — those parts do not change, so they do not ask for a release.
 
 ## Who uses it

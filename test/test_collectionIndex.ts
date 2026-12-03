@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { AuthoredAppZ, type AuthoredApp } from "../src/publishManifest.js";
-import type { CollectionSchema } from "@mulmoclaude/core/collection";
+import { COMPUTED_TYPES, type CollectionSchema } from "@mulmoclaude/core/collection";
 import { publishProblems, schemaRefProblems } from "../src/publishChecks.js";
 import { aclMatrix } from "../src/aclMatrix.js";
 import { limitFor, normalizeViews } from "../src/appViews.js";
@@ -373,6 +373,20 @@ test("refuses a copy schema that requires a field the index does not carry, and 
 
 test("the copy's primary key is required of nobody: it is the row's id", () => {
   assert.deepEqual(schemaProblemsOf({ title: {} }), []);
+});
+
+test("a required computed field asks nothing of a copy row: it is never stored", () => {
+  // `derived` stands for core's whole set: the check reads `COMPUTED_TYPES` itself, not a list of its own.
+  assert.ok(COMPUTED_TYPES.has("derived"));
+  const schema = schemaWith({ title: {} });
+  schema.fields.total = { type: "derived", label: "Total", formula: "1", required: true };
+  const problems = schemaRefProblems(parse(magazine()), [
+    { cid: "articles", schema: schemaWith({ title: {}, lede: {}, publishedAt: {}, prose: {} }) },
+    { cid: "article-index", schema },
+  ]);
+  assert.deepEqual(problems, []);
+  // The same name as a stored kind is still refused.
+  refuses(schemaProblemsOf({ title: {}, total: { required: true } }), "requires 'total'");
 });
 
 test("refuses an indexed field the source does not declare, and accepts it declared", () => {
