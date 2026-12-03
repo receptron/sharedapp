@@ -63,6 +63,8 @@ import {
 import { agentsFor, agentTierCids, type ProjectedAgent } from "./appAgents.js";
 import type { AuthoredApp, AuthoredSubmit } from "./publishManifest.js";
 import { byText } from "./byText.js";
+import { capacityFor } from "./seats.js";
+import type { Capacities } from "./view/seats.js";
 
 /** Defined here rather than imported from `@mulmoclaude/common`: one line is not
  *  worth a second dependency on the monorepo this module exists to step out of. */
@@ -208,6 +210,9 @@ export interface PublishedConfigDoc extends Record<string, unknown> {
    *  remain are `public.read` and `public.submit` — both of which this document
    *  already carries. */
   agents?: ProjectedAgent[];
+  /** How many seats each capacity collection this audience reaches holds — see `view/seats.ts`. A page's
+   *  host reads `counters/{cid}` beside it and hands the view what is left. Absent when none. */
+  capacity?: Capacities;
   publishedAt: number;
 }
 
@@ -329,11 +334,13 @@ function readPublishedProjection(authored: AuthoredApp): Pick<PublishedConfigDoc
 }
 
 /** What a visitor's page is told beyond the forms: the published-only collections, what a shared link
- *  draws, and how the page looks. Together because all three are about what a visitor sees. */
-const visitorPageProjection = (authored: AuthoredApp): Pick<PublishedConfigDoc, "readPublished" | "shareCard" | "theme"> => ({
+ *  draws, how the page looks, and how many seats the collections it reads or submits to hold.
+ *  Together because all four are about what a visitor sees. */
+const visitorPageProjection = (authored: AuthoredApp): Pick<PublishedConfigDoc, "readPublished" | "shareCard" | "theme" | "capacity"> => ({
   ...readPublishedProjection(authored),
   ...shareCardProjection(authored),
   ...pageThemeProjection(authored),
+  ...capacityFor(authored, [...(authored.public?.read ?? []), ...Object.keys(authored.public?.submit ?? {})]),
 });
 
 export function projectApp(
@@ -730,14 +737,19 @@ function tierConfig(authored: AuthoredApp, audience: Exclude<ViewAudience, "publ
   // exist; it was only what happened to be read.
   const cids = [...new Set([...views.flatMap((view) => view.collections), ...agentTierCids(authored, audience)])];
   const agents = agentsFor(authored, audience);
+  const projectedViews = tierViews(authored, audience, views, authored.participantRead ?? []);
+  // The collections this audience can actually REACH: a view collection `tierViews` dropped (a
+  // participant who cannot read it) is not one, and its capacity would name it to them.
+  const reached = [...projectedViews.flatMap((view) => view.collections.map((scope) => scope.cid)), ...agentTierCids(authored, audience)];
   const config: AppViewConfigDoc = {
     // Every tier carries it, for the reason `projectApp` gives beside the public one: one publish
     // writes them all, and a reader that can draw one and not another is a half-drawn app.
     protocol: protocolFor(authored),
     write: tierWrites(authored, audience, cids),
-    views: tierViews(authored, audience, views, authored.participantRead ?? []),
+    views: projectedViews,
     submit: tierSubmit(authored, cids),
     ...(agents.length === 0 ? {} : { agents }),
+    ...capacityFor(authored, reached),
     publishedAt: stamp.publishedAt,
   };
   if (authored.name !== undefined) config.name = authored.name;

@@ -58,6 +58,12 @@ import { GESTURE_MARK, VIEW_MESSAGE } from "./protocol.js";
  *
  *  A page written before this argument existed simply ignores it.
  *
+ *  A THIRD argument, `seats`, is `{ <cid>: <seats left> }` for each collection
+ *  that declares a `capacity` — kept current, so the places remaining can be
+ *  drawn and redrawn as others sign up. A collection with no entry is UNKNOWN
+ *  (no capacity, a counter nobody could read, or a host that does not say):
+ *  draw it as neither full nor open. Zero is full.
+ *
  *  WHAT A VIEW MAY ASK FOR, and what it may not name. `submit` creates a
  *  record; `transition` and `assign` change one that exists — approve this
  *  booking, hand it to somebody else, cancel my own; `withdraw` takes the
@@ -98,7 +104,7 @@ import { GESTURE_MARK, VIEW_MESSAGE } from "./protocol.js";
 const channelScript = (): string => `
   const receive = (data) => {
     if (!data || typeof data !== "object") return;
-    if (data.type === ${JSON.stringify(VIEW_MESSAGE.state)}) { onState(data.collections || {}, data.viewer || {}); return; }
+    if (data.type === ${JSON.stringify(VIEW_MESSAGE.state)}) { onState(data.collections || {}, data.viewer || {}, data.seats || {}); return; }
     if (data.type === ${JSON.stringify(VIEW_MESSAGE.result)}) {
       const settle = pending.get(data.requestId);
       if (settle) { pending.delete(data.requestId); settle({ ok: data.ok === true, error: data.error }); }
