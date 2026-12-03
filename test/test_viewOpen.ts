@@ -161,6 +161,17 @@ test("a host that throws SYNCHRONOUSLY is still an answer", async () => {
   assert.equal(defects.length, 1, "and the host hears about its own bug");
 });
 
+test("a host whose defect hook throws too still answers the page", async () => {
+  const { far } = opened({
+    navigate: () => Promise.reject(new Error("no router")),
+    defect: () => {
+      throw new Error("the hook itself is broken");
+    },
+  });
+  far.send(ask({}));
+  assert.deepEqual(await settled(far), { type: VIEW_MESSAGE.openResult, requestId: "r1", opened: false, reason: "no-navigation" });
+});
+
 test("a collection that is not the article one is refused, and the host is never sent", async () => {
   // `/a/{slug}/{id}` has nothing in it to say which collection an id belongs to, so a host that
   // navigated anyway would put the visitor on a page reading a record of a different collection —

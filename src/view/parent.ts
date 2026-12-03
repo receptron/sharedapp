@@ -238,6 +238,17 @@ const stateMessage = (ports: ViewParentPorts): Record<string, unknown> => {
   return { type: VIEW_MESSAGE.state, collections, viewer: { ...(viewer ?? {}), ...(mine === undefined ? {} : { mine }) } };
 };
 
+/** Hand the host its own defect, and survive a `defect` hook that throws in turn. Its throw has
+ *  nowhere left to go, and letting it escape would turn into an unhandled rejection before the
+ *  page is answered, which is the failure every caller of this exists to prevent. */
+const reportDefect = (ports: ViewParentPorts, error: unknown, requestId: string | null): void => {
+  try {
+    ports.defect(error, requestId);
+  } catch {
+    // The host's reporter failed. There is nothing left to tell.
+  }
+};
+
 /** The answer to a `page`, posted to the channel the ask ARRIVED on — a read can outlive the
  *  document that asked, and its rows belong to nobody else. */
 const answerPage = (channel: Channel | null, requestId: string, answer: PageAnswer) => {
@@ -256,10 +267,11 @@ const turnPage = async (ports: ViewParentPorts, channel: Channel | null, ask: Pa
   const read = await Promise.resolve()
     .then(() => port(ask))
     .catch((error: unknown) => {
-      ports.defect(error, ask.requestId);
+      answerPage(channel, ask.requestId, UNREAD);
+      reportDefect(ports, error, ask.requestId);
       return null;
     });
-  answerPage(channel, ask.requestId, read === null ? UNREAD : { known: true, ...read });
+  if (read !== null) answerPage(channel, ask.requestId, { known: true, ...read });
 };
 
 /** A `page`, if this is one: read it, or refuse it — answered as a PAGE either way, for the reason
@@ -330,7 +342,7 @@ export const viewParent = (ports: ViewParentPorts, config: () => ViewSubmitConfi
     const found = await Promise.resolve()
       .then(() => port(ask))
       .catch((error: unknown) => {
-        ports.defect(error, ask.requestId);
+        reportDefect(ports, error, ask.requestId);
         return null;
       });
     if (found === null) {
@@ -372,7 +384,7 @@ export const viewParent = (ports: ViewParentPorts, config: () => ViewSubmitConfi
     const opened = await Promise.resolve()
       .then(() => port(ask))
       .catch((error: unknown) => {
-        ports.defect(error, ask.requestId);
+        reportDefect(ports, error, ask.requestId);
         return false;
       });
     answerOpen(channel, ask.requestId, opened ? { opened: true } : { opened: false, reason: "no-navigation" });
@@ -434,7 +446,7 @@ export const viewParent = (ports: ViewParentPorts, config: () => ViewSubmitConfi
         }
         // AFTER the answer, so a host whose hook throws in turn cannot be the reason the view is
         // left waiting — the thing this branch exists to prevent.
-        ports.defect(error, requestId);
+        reportDefect(ports, error, requestId);
       },
     );
   };
@@ -583,7 +595,7 @@ export const viewParent = (ports: ViewParentPorts, config: () => ViewSubmitConfi
     // synchronously, and the extra turn would leave that resolver unassigned for anybody who acts
     // in the same tick. Same shape as `performed` above, for the same reason.
     const outcome = await attempted(write, request, written).catch((err: unknown) => {
-      ports.defect(err, request.requestId);
+      reportDefect(ports, err, request.requestId);
       return { ok: false, error: messageOf(err) };
     });
     // STILL THE ONE ON SCREEN? A restart during the write clears the cells, and a new page may have

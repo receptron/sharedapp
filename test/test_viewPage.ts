@@ -108,6 +108,18 @@ test("a read that throws, synchronously or not, is still an answer, and the host
   }
 });
 
+test("a host whose defect hook throws too still answers the page first", async () => {
+  const { far } = opened({
+    page: () => Promise.reject(new Error("denied")),
+    defect: () => {
+      throw new Error("the hook itself is broken");
+    },
+  });
+  far.send(ask());
+  const answered = await answerIn(far);
+  assert.deepEqual(answered, { type: VIEW_MESSAGE.pageResult, requestId: "r1", ...UNREAD });
+});
+
 test("a collection this view may not page is refused, answered as a page, and the host is never asked", async () => {
   const asked: unknown[] = [];
   const port = async (request: PageAsk) => {
