@@ -123,7 +123,7 @@ test("src reaches core at runtime through exactly these names", () => {
   assert.deepEqual(
     namesBySubpath(SRC_REACHES, (reach) => (reach.runtime ? reach.values : undefined)),
     {
-      [`${CORE}/collection`]: ["isValidCollectionName"],
+      [`${CORE}/collection`]: ["COMPUTED_TYPES", "isValidCollectionName"],
       [`${CORE}/collection/paths`]: ["isSafeCustomViewPath"],
       [`${CORE}/collection/server`]: ["parseAppManifest"],
     },

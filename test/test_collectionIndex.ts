@@ -7,7 +7,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { AuthoredAppZ, type AuthoredApp } from "../src/publishManifest.js";
-import { publishProblems } from "../src/publishChecks.js";
+import { COMPUTED_TYPES, type CollectionSchema } from "@mulmoclaude/core/collection";
+import { publishProblems, schemaRefProblems } from "../src/publishChecks.js";
 import { aclMatrix } from "../src/aclMatrix.js";
 import { limitFor, normalizeViews } from "../src/appViews.js";
 import { orderFieldOf } from "../src/collectionIndex.js";
@@ -343,4 +344,52 @@ test("the ACL matrix reads the copy as the rules do: no ordinary writes, the sou
   for (const held of [source.cells.participant.create, source.cells.owner.update, source.cells.owner.delete]) {
     assert.ok(held.length > 0 && held.every((one) => one.conditions.includes("collections.*.index")));
   }
+});
+
+// --- the schemas the copy spans -----------------------------------------------------------------
+
+function schemaWith(fields: Record<string, { required?: boolean }>): CollectionSchema {
+  const declared: CollectionSchema["fields"] = { id: { type: "string", label: "ID", primary: true, required: true } };
+  Object.entries(fields).forEach(([name, over]) => {
+    declared[name] = { type: "string", label: name, ...over };
+  });
+  return { title: "t", icon: "star", primaryKey: "id", fields: declared };
+}
+
+const schemaProblemsOf = (
+  copyFields: Record<string, { required?: boolean }>,
+  sourceFields: Record<string, { required?: boolean }> = { title: {}, lede: {}, publishedAt: {}, prose: {} },
+): string[] =>
+  schemaRefProblems(parse(magazine()), [
+    { cid: "articles", schema: schemaWith(sourceFields) },
+    { cid: "article-index", schema: schemaWith(copyFields) },
+  ]);
+
+test("refuses a copy schema that requires a field the index does not carry, and accepts it optional", () => {
+  // The copy holds title, lede and publishedAt; `prose` can never be on a copy row.
+  refuses(schemaProblemsOf({ title: {}, prose: { required: true } }), "requires 'prose', which collections.articles.index.fields does not carry");
+  assert.deepEqual(schemaProblemsOf({ title: { required: true }, prose: {} }), []);
+});
+
+test("the copy's primary key is required of nobody: it is the row's id", () => {
+  assert.deepEqual(schemaProblemsOf({ title: {} }), []);
+});
+
+test("a required computed field asks nothing of a copy row: it is never stored", () => {
+  // `derived` stands for core's whole set: the check reads `COMPUTED_TYPES` itself, not a list of its own.
+  assert.ok(COMPUTED_TYPES.has("derived"));
+  const schema = schemaWith({ title: {} });
+  schema.fields.total = { type: "derived", label: "Total", formula: "1", required: true };
+  const problems = schemaRefProblems(parse(magazine()), [
+    { cid: "articles", schema: schemaWith({ title: {}, lede: {}, publishedAt: {}, prose: {} }) },
+    { cid: "article-index", schema },
+  ]);
+  assert.deepEqual(problems, []);
+  // The same name as a stored kind is still refused.
+  refuses(schemaProblemsOf({ title: {}, total: { required: true } }), "requires 'total'");
+});
+
+test("refuses an indexed field the source does not declare, and accepts it declared", () => {
+  refuses(schemaProblemsOf({ title: {} }, { title: {}, lede: {}, prose: {} }), "collections.articles.index.fields names 'publishedAt'");
+  assert.deepEqual(schemaProblemsOf({ title: {} }, { title: {}, lede: {}, publishedAt: {}, prose: {} }), []);
 });

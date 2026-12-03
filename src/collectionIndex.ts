@@ -19,11 +19,17 @@
 //   read is a leak the author never meant, and nothing in the rules can see it: each collection's
 //   reads are judged on their own.
 //
+// - THE SCHEMAS AGREE WITH THE COPY. A copy row holds the indexed fields and nothing else, and publish
+//   scans every collection's rows against its schema. A copy schema that requires a field the index
+//   does not carry refuses the next publish over rows nobody can mend — the rules let no write put
+//   that field there. And an indexed field the source does not declare is a copy of nothing.
+//
 // The ORDER of a capped copy is `viewLimitProblems`' to refuse, beside every other cap with nothing
 // to sort by; `orderFieldOf` below is the one answer both it and the projection read.
 //
 // Pure: the declaration in, lines out.
 
+import { COMPUTED_TYPES, type CollectionSchema } from "@mulmoclaude/core/collection";
 import { aclMatrix, type AclGrant, type AclRole } from "./aclMatrix.js";
 import type { AuthoredApp, AuthoredCollectionConfig } from "./publishManifest.js";
 
@@ -214,3 +220,35 @@ function memberProblems(app: AuthoredApp, cid: string, source: string): string[]
     ];
   });
 }
+
+/** The two schemas an `index` spans, against the fields it names. Only where both schemas are known:
+ *  a collection with no schema is `indexProblems`' to refuse. */
+export function indexSchemaProblems(schemaOf: ReadonlyMap<string, CollectionSchema>, cid: string, config: AuthoredCollectionConfig): string[] {
+  const index = config.index;
+  const source = schemaOf.get(cid);
+  const copy = index === undefined ? undefined : schemaOf.get(index.collection);
+  if (index === undefined || source === undefined || copy === undefined) return [];
+  const missing = index.fields.filter((field) => !Object.hasOwn(source.fields, field));
+  const unfillable = Object.entries(copy.fields)
+    .filter(([field, spec]) => spec.required === true && storedOnRow(field, spec.type, copy.primaryKey) && !index.fields.includes(field))
+    .map(([field]) => field);
+  return [
+    ...missing.map(
+      (field) =>
+        `collections.${cid}.index.fields names '${field}', which the schema of '${cid}' does not declare. The copy would never hold it. ` +
+        "Declare the field, or take it out of the index.",
+    ),
+    ...unfillable.map(
+      (field) =>
+        `The schema of '${index.collection}', the index of '${cid}', requires '${field}', which collections.${cid}.index.fields does not carry. ` +
+        "A copy holds the indexed fields and nothing else, so every copy row would fail the next publish's record check and no write could " +
+        `mend it. Make '${field}' optional in that schema, or add it to the index.`,
+    ),
+  ];
+}
+
+/** Whether a row must carry `field` itself. The primary key is filled from the document id, and a
+ *  computed kind (core's `COMPUTED_TYPES`) is never stored — the record check skips both, so
+ *  `required` on them asks nothing of a copy. */
+const storedOnRow = (field: string, type: CollectionSchema["fields"][string]["type"], primaryKey: string): boolean =>
+  field !== primaryKey && !COMPUTED_TYPES.has(type);
