@@ -524,6 +524,12 @@ export const VIEW_CONFIG_ID = "config";
  *
  *  An entry exists only where something is actually writable; a collection a
  *  tier may only read is absent rather than present and empty. */
+/** A collection's `index` as a page is told it: the copy, and the fields it carries. */
+export interface ProjectedIndex {
+  collection: string;
+  fields: string[];
+}
+
 export interface ProjectedViewWrite {
   cid: string;
   /** The field a transition moves. Without it there are no transitions. */
@@ -645,6 +651,10 @@ export interface ProjectedViewWrite {
    *  rules already enforce. Every other entry narrows a page to what the rules
    *  would allow; this one is the enforcement. */
   maxBytes?: Record<string, number>;
+  /** The collection's `index` (`collections[cid].index`). Not a control: it rides on an entry some
+   *  other key keeps alive, because whatever a page writes here the rules hold the copy to in the
+   *  same commit — see `view/indexWrite.ts` for what the host writes there. */
+  index?: ProjectedIndex;
 }
 
 /** The role a member holds on one collection, by the rules' own resolution:
@@ -862,6 +872,13 @@ function correctCapsPart(app: AuthoredApp, cid: string): Partial<ProjectedViewWr
   };
 }
 
+/** The copy this collection's writes carry, if it declares one. */
+export function indexPart(app: AuthoredApp, cid: string): { index?: ProjectedIndex } {
+  const collections = app.collections;
+  const index = collections !== undefined && Object.hasOwn(collections, cid) ? collections[cid]?.index : undefined;
+  return index === undefined ? {} : { index: { collection: index.collection, fields: [...index.fields] } };
+}
+
 function assignPart(app: AuthoredApp, audience: ViewAudience, cid: string): Partial<ProjectedViewWrite> {
   const assigneeField = app.collections?.[cid]?.assigneeField;
   if (audience !== "member" || assigneeField === undefined) return {};
@@ -936,6 +953,6 @@ export function writeFor(app: AuthoredApp, audience: ViewAudience, cid: string):
   // the writer's own permission still gets an entry.
   if (Object.keys(write).length === 1 && writers.length === 0) return null;
   if (audience === "member") write.writers = writers;
-  Object.assign(write, correctCapsPart(app, cid));
+  Object.assign(write, correctCapsPart(app, cid), indexPart(app, cid));
   return write;
 }

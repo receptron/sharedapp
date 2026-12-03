@@ -4,6 +4,7 @@ import { capabilityOf, mayTransition, type WriteTier } from "./capability.js";
 import { overLongFields } from "./submit.js";
 import type { ProjectedViewWrite } from "../appViews.js";
 import { mailFor, type QueuedMail } from "./intentMail.js";
+import { intentIndexWrite, type IndexWrite } from "./indexWrite.js";
 
 // What the parent will accept from a member's or a participant's view, and what
 // it will do about it.
@@ -76,6 +77,10 @@ export interface JudgedIntent {
   /** The mail this transition queues, if the declaration names one for it. In
    *  the SAME batch as the record: see {@link mailFor}. */
   mail?: QueuedMail;
+  /** The write to the collection's `index` that goes in the SAME commit — the copy's removal on a
+   *  withdrawal, the indexed subset of what moves otherwise. Absent where there is no index or
+   *  nothing indexed moves. See `indexWrite.ts`. */
+  index?: IndexWrite;
   /** `correct` only: exactly the fields judged writable here, and their values.
    *  What the host writes — nothing is added to it downstream, so a field that
    *  is not in this map cannot be written by this intent. */
@@ -506,5 +511,8 @@ export const readIntentMessage = (data: unknown, write: ProjectedViewWrite[], re
   if (!judged.ok) {
     return { ok: false, reason: judged.reason, requestId: asked.requestId, asked };
   }
-  return { ok: true, intent: intentOf(asked, judged) };
+  const intent = intentOf(asked, judged);
+  const index = intentIndexWrite(declared.index, intent);
+  if (index !== undefined) intent.index = index;
+  return { ok: true, intent };
 };

@@ -22,8 +22,12 @@ merged in receptron/mulmoserver#369.
 - Any other key on the copy, and a `public.submit` into it. The rules route the copy around every
   ordinary write path, so none of those could take effect.
 - **A copy read more widely than its source.** A visitor or participant who may read the copy
-  must be able to read every row of the source, and a member whose role reaches the copy must
-  reach the source. The rules judge each collection's reads on its own and cannot see this.
+  must be able to read every row of the source. A member whose role reaches the copy must reach the
+  source too, unless the source is open to every participant, since a member is one. The rules judge
+  each collection's reads on its own and cannot see this.
+- A public page watching the copy (`live`) when the public submits into the source. Every
+  submission rewrites the copy in the same commit, so this is the N×N fan-out that is refused for
+  the source itself.
 - A capped copy (a view `limit`) whose fields do not carry the source's `stampField`. The cap orders
   by it, and Firestore leaves a row without the ordered field out of the query.
 
@@ -37,10 +41,25 @@ merged in receptron/mulmoserver#369.
 - `aclMatrix` reads the copy as the rules do: its cells are the source's, re-based on the pair,
   plus backfill by the source's writers. Every source write is held to `index`.
 
+## The page's writes (second PR, same release)
+
+The rules refuse a source write that leaves the copy behind. A host must therefore write the copy
+in the same commit, and which values go there is decided here (`view/indexWrite.ts`), not by each
+host:
+
+- `index` rides on the write projection (`ProjectedViewWrite.index`) and on every submit
+  declaration (`config/public` and the tiers' `submit`). It is not a control: it never keeps an
+  entry alive on its own.
+- A planned submission carries the copy (`PlannedWrite.index`): the declared fields the record
+  holds, under the same id.
+- A judged intent carries its write to the copy (`JudgedIntent.index`). A withdrawal removes the
+  copy. A correction or move writes only the indexed fields it moves, and nothing when it moves
+  none: the copy matched before the write, so an update with that subset still matches after it.
+
 ## Not here
 
-- `index` on the page's write intents (submit / correct / move / withdraw): the next PR, in the same
-  release. Then MulmoServer's page writes the pair, and MulmoTerminal's write paths and publish
+- MulmoServer's page performs those writes, and lets `article.collection` sit outside a view's
+  `collections` when the view reads its index. Then MulmoTerminal's write paths and publish
   backfill come last. Nothing declares `index` until then, because MulmoTerminal is the
   publisher.
 - Index fields are not checked against the source's schema. A misspelled field is simply absent

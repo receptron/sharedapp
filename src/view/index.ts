@@ -58,6 +58,8 @@ export { READ_ONLY, viewParent, type ViewParentPorts } from "./parent.js";
 // What a reader has already submitted, projected for the sandbox. Shared because both parents
 // answer it and must project the same fields — see the module header.
 export { ownRow, ownRowsFor, type OwnRowFields } from "./ownRows.js";
+// The second write beside a page's own, into a collection's `index`: decided once, written by every host.
+export { indexedRecord, intentIndexWrite, projectedIndexOf, type IndexWrite } from "./indexWrite.js";
 export {
   readIntentMessage,
   type AskedIntent,

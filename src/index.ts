@@ -68,6 +68,7 @@ export {
   type NormalizedView,
   type NormalizedViewsResult,
   type ProjectedViewCollection,
+  type ProjectedIndex,
   type ProjectedViewWrite,
   type ViewAudience,
 } from "./appViews.js";
