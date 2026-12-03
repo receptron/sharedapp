@@ -181,8 +181,8 @@ test("a cursor that is not a document id is refused before it reaches a query", 
   for (const after of ["a/b", ".", "..", "__name__", "", "x".repeat(1501), 7, null]) {
     assert.deepEqual(readPageMessage(ask({ after }), CONFIG), { ok: false, reason: "invalid-page", requestId: "r1" }, `accepted ${JSON.stringify(after)}`);
   }
-  // Firestore counts BYTES: `é` is two, `𝄞` is four, so these are 1502 and 1504 bytes.
-  for (const after of ["é".repeat(751), "𝄞".repeat(376)]) {
+  // Firestore counts BYTES: `é` is two, `あ` three, `𝄞` four, so these are 1502, 1503 and 1504 bytes.
+  for (const after of ["é".repeat(751), "あ".repeat(501), "𝄞".repeat(376)]) {
     assert.deepEqual(readPageMessage(ask({ after }), CONFIG), { ok: false, reason: "invalid-page", requestId: "r1" }, `${after.length} code units`);
   }
   for (const after of ["my-first-post", "uid123_2026-01-01", "a.b", "__x", "x".repeat(1500), "é".repeat(750), "𝄞".repeat(375), "あ".repeat(500)]) {
