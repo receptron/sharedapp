@@ -223,6 +223,26 @@ const CollectionConfigZ = z
      *  created, and the owner resets the counter to reopen seats. A counter clients could lower is
      *  one anybody signed in could lower, and then exceed the ceiling by as much again. */
     capacity: z.number().int().positive().optional(),
+    /** A LIGHTER COPY of this collection, kept in step by the rules: `collection` holds one row per
+     *  row here, under the same id, carrying `fields` and nothing else.
+     *
+     *  What it is for is a listing. A view pays for every field of every row it reads — a rule
+     *  cannot hide one — so an index read straight off articles pays for their bodies, and
+     *  `articleCostProblems` caps how deep it may go. Read off the copy, it pays for titles.
+     *
+     *  The rules hold both directions in the SAME commit (MulmoServer's `indexOk` / `indexPut`): a
+     *  create or update here must leave a matching copy, a delete takes the copy with it, and the
+     *  copy cannot be written any other way. The other collection answers with `indexOf`. */
+    index: z
+      .object({
+        collection: NameZ,
+        fields: z.array(z.string().trim().min(1)).min(1),
+      })
+      .strict()
+      .optional(),
+    /** This collection is the `index` of another — the answering half, read by the rules when a
+     *  copy is written. A collection declaring it takes no writes of its own. */
+    indexOf: NameZ.optional(),
     peerVisibility: z.enum(["public", "hidden"]).optional(),
     revealGated: z.boolean().optional(),
     gatedFrom: NameZ.optional(),

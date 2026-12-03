@@ -146,11 +146,12 @@ function windowKeys(submit: AuthoredSubmit | undefined): string[] {
 }
 
 /** What every create is checked against, whichever branch lets it in: `initialOk`, `validateOk`,
- *  `stampOk`, `mirrorClaimed`, `fieldIdOk` (`idIsField`, `idInOk`), `refInOk`, `capacityOk`. */
+ *  `stampOk`, `mirrorClaimed`, `fieldIdOk` (`idIsField`, `idInOk`), `refInOk`, `capacityOk`,
+ *  `indexOk`. */
 function createConditions(facts: Facts): string[] {
   return [
     ...statusMachine(facts),
-    ...declared(facts.config, C, ["refIn", "capacity"]),
+    ...declared(facts.config, C, ["refIn", "capacity", "index"]),
     ...declared(facts.submit, S, ["validate", "stampField", "mirror", "idFrom", "idField", "idIn"]),
   ];
 }
@@ -196,12 +197,12 @@ function createsFor(facts: Facts, role: AclRole): AclGrant[] {
 // --- updates: `updateWith` ---------------------------------------------------------------------
 
 /** What every update is checked against before any branch: `immutable`, `transitionOk`,
- *  `stampHeld`, `idHeld`, `uidHeld`, `refHeld`, `validateOk`. */
+ *  `stampHeld`, `idHeld`, `uidHeld`, `refHeld`, `validateOk`, and after them `indexOk`. */
 function updateConditions(facts: Facts): string[] {
   return [
     ...declared(facts.config, C, ["immutable"]),
     ...statusMachine(facts),
-    ...declared(facts.config, C, ["refIn"]),
+    ...declared(facts.config, C, ["refIn", "index"]),
     ...declared(facts.submit, S, ["stampField", "idFrom", "idField", "uidField", "validate"]),
   ];
 }
@@ -236,11 +237,12 @@ function updatesFor(facts: Facts, role: AclRole): AclGrant[] {
 
 // --- deletes: `deleteWith` ---------------------------------------------------------------------
 
-/** `immutable`, `sealedNow` (the sealed statuses, read off the status field), `mirrorReleased`. */
+/** `immutable`, `sealedNow` (the sealed statuses, read off the status field), `mirrorReleased`,
+ *  `indexGone`. */
 function deleteConditions(facts: Facts): string[] {
   const sealed = declared(facts.config, C, ["sealed"]);
   return [
-    ...declared(facts.config, C, ["immutable"]),
+    ...declared(facts.config, C, ["immutable", "index"]),
     ...sealed,
     ...(sealed.length === 0 ? [] : declared(facts.config, C, ["statusField"])),
     ...declared(facts.submit, S, ["mirror"]),
@@ -293,14 +295,49 @@ function pageOnlyKeys(facts: Facts): AclCollectionRow["pageOnly"] {
   });
 }
 
-function rowFor(app: AuthoredApp, cid: string): AclCollectionRow {
-  const facts: Facts = { app, cid, config: app.collections?.[cid] ?? {}, submit: app.public?.submit?.[cid], publicOn: app.public?.enabled === true };
-  const cell = (role: AclRole): AclCell => ({
+const factsFor = (app: AuthoredApp, cid: string): Facts => ({
+  app,
+  cid,
+  config: app.collections?.[cid] ?? {},
+  submit: app.public?.submit?.[cid],
+  publicOn: app.public?.enabled === true,
+});
+
+// --- an index: `indexPut` / `indexDrop` ---------------------------------------------------------
+//
+// The rules route an `indexOf` collection around every ordinary write path. A copy is written
+// beside a write to its source row (`sourceMoved`), or alone by a writer of the source (backfill,
+// repair, an orphan) — so each cell is the source's, re-based on the pair.
+
+const INDEX_BASIS = [`${C}indexOf`, `${C}index`];
+
+function copyGrants(sourceGrants: AclGrant[], role: AclRole): AclGrant[] {
+  const paired = sourceGrants.map((held) => grant(held.rows, unique([...INDEX_BASIS, ...held.basis]), held.conditions));
+  return WRITERS.includes(role) ? [grant("all", [...INDEX_BASIS, "members"]), ...paired] : paired;
+}
+
+function indexCell(facts: Facts, source: Facts, role: AclRole): AclCell {
+  const moved = [...createsFor(source, role), ...updatesFor(source, role)];
+  return {
     read: readsFor(facts, role),
-    create: createsFor(facts, role),
-    update: updatesFor(facts, role),
-    delete: deletesFor(facts, role),
-  });
+    create: copyGrants(moved, role),
+    update: copyGrants(moved, role),
+    delete: copyGrants(deletesFor(source, role), role),
+  };
+}
+
+function rowFor(app: AuthoredApp, cid: string): AclCollectionRow {
+  const facts = factsFor(app, cid);
+  const source = facts.config.indexOf;
+  const cell = (role: AclRole): AclCell =>
+    source !== undefined
+      ? indexCell(facts, factsFor(app, source), role)
+      : {
+          read: readsFor(facts, role),
+          create: createsFor(facts, role),
+          update: updatesFor(facts, role),
+          delete: deletesFor(facts, role),
+        };
   const cells: Record<AclRole, AclCell> = {
     visitor: cell("visitor"),
     participant: cell("participant"),
@@ -323,7 +360,12 @@ function referencedCollections(app: AuthoredApp): string[] {
     submit.window?.untilField?.collection,
     submit.window?.withdrawUntilField?.collection,
   ]);
-  const fromCollections = Object.values(app.collections ?? {}).flatMap((config) => [config.mirrorOf, config.refIn?.collection]);
+  const fromCollections = Object.values(app.collections ?? {}).flatMap((config) => [
+    config.mirrorOf,
+    config.refIn?.collection,
+    config.index?.collection,
+    config.indexOf,
+  ]);
   return [...fromSubmits, ...fromCollections].filter((name): name is string => name !== undefined);
 }
 
