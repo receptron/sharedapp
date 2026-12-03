@@ -56,7 +56,9 @@ export function orderFieldOf(app: AuthoredApp, cid: string): string | undefined 
 /** A cap on an index orders it by the SOURCE's stamp — the copy has no `public.submit` of its own —
  *  and the copy has to carry that field: Firestore leaves a row without the ordered field OUT of
  *  the query, so the capped list would be empty rather than short. */
-export function indexOrderProblem(app: AuthoredApp, where: string, cid: string, source: string): string {
+export function indexOrderProblem(app: AuthoredApp, where: string, cid: string): string | undefined {
+  const source = indexSourceOf(app, cid);
+  if (source === undefined) return undefined;
   const stamp = app.public?.submit?.[source]?.stampField;
   if (stamp === undefined) {
     return (
@@ -86,6 +88,20 @@ export function cheaperListing(cid: string, listed: string): string {
     `Lower the limit or the caps, or read a lighter copy: declare collections.${cid}.index with the fields the listing draws, and list that ` +
     "collection in this view instead."
   );
+}
+
+/** A public page watching an index of a collection the public submits into. Every submission
+ *  writes the copy in the same commit, so this is the N readers x N writers fan-out the direct watch
+ *  is refused for, one collection over — exactly as through a `mirror`. */
+export function indexLiveProblems(app: AuthoredApp, where: string, cid: string): string[] {
+  const source = indexSourceOf(app, cid);
+  if (source === undefined || app.public?.submit?.[source] === undefined) return [];
+  return [
+    `${where}.live names '${cid}', the index of '${source}', which public.submit.${source} lets the public write into — and every such ` +
+      `write rewrites the index in the same commit. Watching it is the same N readers x N writers as watching '${source}': 1000 visitors ` +
+      "watching 1000 submissions is 1,000,000 reads. Read it once when the page opens, and show the moving picture on the member page " +
+      "/m/{slug}, whose readers the roster bounds.",
+  ];
 }
 
 /** The keys an index collection may declare. Everything else on it is read only on the write
@@ -178,7 +194,8 @@ function readProblems(app: AuthoredApp, cid: string, source: string): string[] {
         `${(configOf(app, source)?.index?.fields ?? []).join(", ")}, so it would show the ${role} what the source keeps from them. Read the ` +
         "index no more widely than the source, or open the source as widely.",
     ),
-    ...memberProblems(app, cid, source),
+    // A member is on the roster, so whatever the source opens to a participant is open to them too.
+    ...(whole.participant.read.some(wholeRows) ? [] : memberProblems(app, cid, source)),
   ];
 }
 

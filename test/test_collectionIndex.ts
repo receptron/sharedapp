@@ -238,6 +238,7 @@ test("refuses a participant read of the copy that the source does not grant", ()
 test("refuses a member whose role reaches the copy but not the source", () => {
   refuses(
     problemsOf((draft) => {
+      draft.public.read = [];
       draft.members["desk@mag.example"] = { "article-index": "viewer" };
     }),
     "members.desk@mag.example may read 'article-index' as viewer",
@@ -246,6 +247,41 @@ test("refuses a member whose role reaches the copy but not the source", () => {
     problemsOf((draft) => {
       draft.members["desk@mag.example"] = { "*": "viewer" };
     }),
+    [],
+  );
+});
+
+test("a member with a role on the copy alone may read it when the source is open to every participant", () => {
+  // The public reads every article here, and a member is at least that. Refusing them would be a
+  // refusal of nothing.
+  assert.deepEqual(
+    problemsOf((draft) => {
+      draft.members["desk@mag.example"] = { "article-index": "viewer" };
+    }),
+    [],
+  );
+  refuses(
+    problemsOf((draft) => {
+      draft.public.read = [];
+      draft.members["desk@mag.example"] = { "article-index": "viewer" };
+    }),
+    "members.desk@mag.example may read 'article-index' as viewer",
+  );
+});
+
+// --- live ---------------------------------------------------------------------------------------
+
+test("refuses a public page watching the index of a collection the public submits into", () => {
+  refuses(
+    problemsOf((draft) => {
+      frontPage(draft).live = ["article-index"];
+    }),
+    "the index of 'articles', which public.submit.articles lets the public write into",
+  );
+  assert.deepEqual(
+    problemsOf((draft) => {
+      draft.views.push({ id: "desk", audience: "member", path: "views/desk.html", collections: ["article-index"], live: ["article-index"] });
+    }).filter((problem) => problem.includes(".live")),
     [],
   );
 });

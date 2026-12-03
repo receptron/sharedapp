@@ -45,7 +45,7 @@ import { writersOf } from "./appViews.js";
 import type { AuthoredAgent, AuthoredApp, AuthoredCollectionConfig, AuthoredSubmit, AuthoredView } from "./publishManifest.js";
 import { statusFieldOf } from "./statusField.js";
 import { byText } from "./byText.js";
-import { cheaperListing, indexOrderProblem, indexProblems, indexSourceOf, listingOf, orderFieldOf } from "./collectionIndex.js";
+import { cheaperListing, indexLiveProblems, indexOrderProblem, indexProblems, listingOf, orderFieldOf } from "./collectionIndex.js";
 import { publicReadable, readPublishedProblems } from "./publishReadPublished.js";
 import { idFromSubmitter, idFromSubmitterAndField, usesPseudonym } from "./view/idStrategy.js";
 import { forkProblems } from "./forkCheck.js";
@@ -1479,6 +1479,7 @@ function viewLiveProblems(app: AuthoredApp, view: NormalizedView): string[] {
       );
       continue;
     }
+    problems.push(...indexLiveProblems(app, view.where, cid));
     const mirrorOf = app.collections?.[cid]?.mirrorOf;
     if (mirrorOf !== undefined) {
       problems.push(
@@ -1598,16 +1599,12 @@ function viewLimitProblems(app: AuthoredApp, view: NormalizedView): string[] {
       continue;
     }
     if (orderFieldOf(app, cid) === undefined) {
-      const source = indexSourceOf(app, cid);
-      if (source !== undefined) {
-        problems.push(indexOrderProblem(app, `${view.where}.limit`, cid, source));
-        continue;
-      }
       problems.push(
-        `${view.where}.limit caps '${cid}', which declares no public.submit.${cid}.stampField. A cap has to be ordered by something, and that is ` +
-          "the only field the rules put on every record themselves (the server clock, pinned on create and frozen after). Without it the limit " +
-          "falls back to Firestore's document-id order: the page gets an arbitrary N records and a NEW record never reaches it — nothing errors, " +
-          `and the page looks like it is working. Declare public.submit.${cid}.stampField, or drop the cap.`,
+        indexOrderProblem(app, `${view.where}.limit`, cid) ??
+          `${view.where}.limit caps '${cid}', which declares no public.submit.${cid}.stampField. A cap has to be ordered by something, and that is ` +
+            "the only field the rules put on every record themselves (the server clock, pinned on create and frozen after). Without it the limit " +
+            "falls back to Firestore's document-id order: the page gets an arbitrary N records and a NEW record never reaches it — nothing errors, " +
+            `and the page looks like it is working. Declare public.submit.${cid}.stampField, or drop the cap.`,
       );
       continue;
     }
