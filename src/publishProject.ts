@@ -54,6 +54,7 @@ import {
   writeFor,
   type AppViewConfigDoc,
   type NormalizedView,
+  type ProjectedIndex,
   type ProjectedViewCollection,
   type ProjectedViewWrite,
   type ViewAudience,
@@ -111,6 +112,11 @@ export interface PublishedSchemaDoc extends Record<string, unknown> {
   /** `collections[cid].publishField`, for the same readers: a writer with a role on this collection
    *  alone draws the publish switch from it. Absent when the collection has none. */
   publishField?: string;
+  /** `collections[cid].index`, for the same readers again — and here it is not a convenience: the
+   *  rules refuse every write to this collection that does not carry its copy in the same commit, so
+   *  a writer with a role on this collection alone, who cannot open the app document, could otherwise
+   *  write nothing here at all. Absent when the collection declares none. */
+  index?: ProjectedIndex;
 }
 
 /** The public settings document (`apps/{aid}/config/public`).
@@ -415,7 +421,7 @@ export function projectApp(
     app,
     schemas: schemas.map(({ cid, schema }) => ({
       cid,
-      doc: schemaDoc(schema, stamp, { stampField: authored.public?.submit?.[cid]?.stampField, publishField: authored.collections?.[cid]?.publishField }),
+      doc: schemaDoc(schema, stamp, schemaFieldsOf(authored, cid)),
     })),
     config,
   };
@@ -525,18 +531,23 @@ export function projectPublish(
   return { app, schemas: projected.schemas, config: projected.config, public: isRecord(publicBlock) ? publicBlock : undefined };
 }
 
+/** What a collection's schema document carries beside the schema, for readers who cannot open the
+ *  app document. */
+function schemaFieldsOf(authored: AuthoredApp, cid: string): SchemaFields {
+  return { stampField: authored.public?.submit?.[cid]?.stampField, publishField: authored.collections?.[cid]?.publishField, ...indexPart(authored, cid) };
+}
+
+type SchemaFields = { stampField: string | undefined; publishField: string | undefined; index?: ProjectedIndex };
+
 /** One published schema document. Written key by key rather than through
  *  `compact`, so the declared type is the type — an optional commit is the
  *  only variable part. */
-function schemaDoc(
-  schema: CollectionSchema,
-  stamp: PublishStamp,
-  fields: { stampField: string | undefined; publishField: string | undefined },
-): PublishedSchemaDoc {
+function schemaDoc(schema: CollectionSchema, stamp: PublishStamp, fields: SchemaFields): PublishedSchemaDoc {
   const doc: PublishedSchemaDoc = { publishedSchema: schema, publishedAt: stamp.publishedAt, publishedBy: stamp.email };
   if (stamp.commit !== undefined) doc.publishedCommit = stamp.commit;
   if (fields.stampField !== undefined) doc.stampField = fields.stampField;
   if (fields.publishField !== undefined) doc.publishField = fields.publishField;
+  if (fields.index !== undefined) doc.index = fields.index;
   return doc;
 }
 

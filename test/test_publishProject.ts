@@ -278,6 +278,28 @@ test("a collection's document names its stamp field, for staff who cannot open t
   assert.equal(Object.hasOwn(docOf("notes") ?? {}, "stampField"), false);
 });
 
+test("a collection's document carries its index, for writers who cannot open the app document", () => {
+  // The rules refuse every write to `articles` that does not carry its copy, so a writer with a role
+  // on `articles` alone must be able to read which copy and which fields.
+  const app = AuthoredAppZ.parse({
+    aid: "app_mag",
+    members: { "owner@salon.jp": { "*": "owner" } },
+    collections: { articles: { index: { collection: "article-index", fields: ["title"] } }, "article-index": { indexOf: "articles" } },
+  });
+  const { schemas: docs } = projectApp(
+    app,
+    [
+      { cid: "articles", schema: SCHEMA },
+      { cid: "article-index", schema: SCHEMA },
+    ],
+    STAMP,
+    null,
+  );
+  const docOf = (cid: string) => docs.find((entry) => entry.cid === cid)?.doc;
+  assert.deepEqual(docOf("articles")?.index, { collection: "article-index", fields: ["title"] });
+  assert.equal(Object.hasOwn(docOf("article-index") ?? {}, "index"), false);
+});
+
 test("a collection's document names its publish field, for writers who cannot open the app document", () => {
   const app = AuthoredAppZ.parse({
     aid: "app_box",
