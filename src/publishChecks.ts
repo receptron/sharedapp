@@ -45,7 +45,7 @@ import { writersOf } from "./appViews.js";
 import type { AuthoredAgent, AuthoredApp, AuthoredCollectionConfig, AuthoredSubmit, AuthoredView } from "./publishManifest.js";
 import { statusFieldOf } from "./statusField.js";
 import { byText } from "./byText.js";
-import { cheaperListing, indexLiveProblems, indexOrderProblem, indexProblems, listingOf, orderFieldOf } from "./collectionIndex.js";
+import { cheaperListing, indexLiveProblems, indexOrderProblem, indexProblems, indexSchemaProblems, listingOf, orderFieldOf } from "./collectionIndex.js";
 import { publicReadable, readPublishedProblems } from "./publishReadPublished.js";
 import { idFromSubmitter, idFromSubmitterAndField, usesPseudonym } from "./view/idStrategy.js";
 import { forkProblems } from "./forkCheck.js";
@@ -2019,6 +2019,7 @@ export function schemaRefProblems(app: AuthoredApp, schemas: { cid: string; sche
     ...Object.entries(app.public?.submit ?? {}).flatMap(([cid, submit]) => submitRefProblems(schemaOf, cid, submit)),
     ...Object.entries(app.collections ?? {}).flatMap(([cid, collection]) => mailRefProblems(schemaOf, cid, collection)),
     ...Object.entries(app.collections ?? {}).flatMap(([cid, collection]) => refInRefProblems(schemaOf, cid, collection)),
+    ...Object.entries(app.collections ?? {}).flatMap(([cid, collection]) => indexSchemaProblems(schemaOf, cid, collection)),
     ...(app.views ?? []).flatMap((view, index) => articleRefProblems(schemaOf, view, `views[${index}]`)),
     ...shareCardSchemaProblems(app, schemas),
   ];
