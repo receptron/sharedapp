@@ -45,6 +45,7 @@ import { writersOf } from "./appViews.js";
 import type { AuthoredAgent, AuthoredApp, AuthoredCollectionConfig, AuthoredSubmit, AuthoredView } from "./publishManifest.js";
 import { statusFieldOf } from "./statusField.js";
 import { byText } from "./byText.js";
+import { cheaperListing, indexOrderProblem, indexProblems, indexSourceOf, listingOf, orderFieldOf } from "./collectionIndex.js";
 import { publicReadable, readPublishedProblems } from "./publishReadPublished.js";
 import { idFromSubmitter, idFromSubmitterAndField, usesPseudonym } from "./view/idStrategy.js";
 import { forkProblems } from "./forkCheck.js";
@@ -960,6 +961,7 @@ export function publishProblems(app: AuthoredApp, collections: readonly Publisha
     ...sealedProblems(app),
     ...sealedSelfDeleteProblems(app),
     ...mirrorProblems(app, collections),
+    ...indexProblems(app, new Set(collections.map((collection) => collection.cid))),
     ...readPublishedProblems(app),
     ...viewProblems(app, collections),
     ...agentProblems(app, collections),
@@ -1595,7 +1597,12 @@ function viewLimitProblems(app: AuthoredApp, view: NormalizedView): string[] {
       );
       continue;
     }
-    if (app.public?.submit?.[cid]?.stampField === undefined) {
+    if (orderFieldOf(app, cid) === undefined) {
+      const source = indexSourceOf(app, cid);
+      if (source !== undefined) {
+        problems.push(indexOrderProblem(app, `${view.where}.limit`, cid, source));
+        continue;
+      }
       problems.push(
         `${view.where}.limit caps '${cid}', which declares no public.submit.${cid}.stampField. A cap has to be ordered by something, and that is ` +
           "the only field the rules put on every record themselves (the server clock, pinned on create and frozen after). Without it the limit " +
@@ -1731,7 +1738,8 @@ function articleCostProblems(app: AuthoredApp, view: NormalizedView): string[] {
   const cid = articleCid(view);
   if (cid === undefined) return [];
   const submit = submitFor(app, cid);
-  const rows = capIn(view.limit, cid);
+  const { listed, carried } = listingOf(app, view.collections, cid);
+  const rows = capIn(view.limit, listed);
   const problems: string[] = [];
   // A MAGAZINE NOBODY MAY SUBMIT TO is a dead end rather than a shape to allow through, and the
   // dead end is already there: the index needs a `limit`, a `limit` needs a `stampField` to order
@@ -1752,7 +1760,7 @@ function articleCostProblems(app: AuthoredApp, view: NormalizedView): string[] {
         "page of your own instead.",
     );
   }
-  if (rows === undefined) problems.push(noLimitProblem(view, cid));
+  if (rows === undefined) problems.push(noLimitProblem(view, listed));
   const drawn = drawnTextFields(view).map((field) => ({ field, cap: capIn(submit.maxBytes, field) }));
   for (const { field, cap } of drawn) {
     if (cap !== undefined) continue;
@@ -1762,14 +1770,14 @@ function articleCostProblems(app: AuthoredApp, view: NormalizedView): string[] {
         `is capped. Add "maxBytes": { "${field}": 100000 }.`,
     );
   }
-  const declared = drawn.map(({ cap }) => cap);
+  const declared = drawn.filter(({ field }) => carried === undefined || carried.includes(field)).map(({ cap }) => cap);
   const total = declared.every((cap) => cap !== undefined) ? declared.reduce<number>((sum, cap) => sum + cap, 0) : undefined;
   if (rows !== undefined && total !== undefined && rows * total > MAX_INDEX_BYTES) {
     problems.push(
       `${view.where} reads ${rows} articles whose drawn text may total ${total} bytes each, so one open of the index costs a reader at least ` +
         `${rows * total} bytes — above ${MAX_INDEX_BYTES}, and paid on every open by everyone. AT LEAST, not exactly: a rule cannot project a field ` +
-        "away, so the index downloads the whole record — the slug, the status, the stamp and every other field ride along uncounted. Lower the " +
-        "limit or the caps; the only way to a cheap index is a second collection carrying title and summary alone.",
+        "away, so the index downloads the whole record — the slug, the status, the stamp and every other field ride along uncounted. " +
+        cheaperListing(cid, listed),
     );
   }
   return problems;

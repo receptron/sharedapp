@@ -32,6 +32,7 @@ import type { AuthoredApp, AuthoredMail, AuthoredSubmit } from "./publishManifes
 import { statusFieldOf } from "./statusField.js";
 import type { ProjectedAgent } from "./appAgents.js";
 import { byText } from "./byText.js";
+import { indexSourceOf, orderFieldOf } from "./collectionIndex.js";
 
 /** The audiences a view may be written for. A CLOSED set: each one names a
  *  tier with a rule behind it, so an unknown value has nowhere to be
@@ -227,7 +228,7 @@ export function articleCid(view: { article?: { collection?: string | undefined }
   return view.article.collection ?? (view.collections.length === 1 ? view.collections[0] : undefined);
 }
 
-function articleCollectionProblems(view: NormalizedView): string[] {
+function articleCollectionProblems(app: AuthoredApp, view: NormalizedView): string[] {
   if (view.article === undefined) return [];
   if (view.audience !== "public") {
     // The public face only, for now. The member and roster tiers draw their
@@ -250,10 +251,13 @@ function articleCollectionProblems(view: NormalizedView): string[] {
     ];
   }
   if (view.collections.includes(named)) return [];
+  // Or the view reads the articles' INDEX, and the article page fetches the one it is asked for by
+  // id — which it already does for any article outside the window.
+  if (view.collections.some((cid) => indexSourceOf(app, cid) === named)) return [];
   const read = view.collections.map((cid) => `'${cid}'`).join(", ");
   return [
     `${view.where}.article.collection names '${named}', which is not in this view's \`collections\`. The article page is drawn from a dataset this ` +
-      `page reads, so the collection has to be one of them: ${read}.`,
+      `page reads, so the collection has to be one of them (${read}), or its \`index\` has to be.`,
   ];
 }
 
@@ -308,7 +312,7 @@ export function normalizeViews(app: AuthoredApp): NormalizedViewsResult {
   const problems: string[] = [...singlePublicProblems(declared.views)];
   const seen = new Map<string, string>();
   for (const view of declared.views) {
-    problems.push(...viewIdProblems(view), ...viewSourceProblems(view), ...articleCollectionProblems(view));
+    problems.push(...viewIdProblems(view), ...viewSourceProblems(view), ...articleCollectionProblems(app, view));
     const first = seen.get(view.id);
     if (first === undefined) {
       seen.set(view.id, view.where);
@@ -436,7 +440,7 @@ export function limitFor(app: AuthoredApp, view: NormalizedView, scope: Projecte
   // FUNCTION. It would pass the gate — which reads the declared entries, not this lookup — and
   // then be projected as `limit: { rows: <function>, field: … }`, which Firestore cannot write.
   const rows = view.limit !== undefined && Object.hasOwn(view.limit, scope.cid) ? view.limit[scope.cid] : undefined;
-  const field = app.public?.submit?.[scope.cid]?.stampField;
+  const field = orderFieldOf(app, scope.cid);
   if (rows === undefined || field === undefined || scope.scope === "own") return scope;
   return { ...scope, limit: { rows, field } };
 }
