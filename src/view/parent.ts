@@ -4,10 +4,13 @@ import {
   readLookupMessage,
   readNotice,
   readOpenMessage,
+  readPageMessage,
   readSubmitMessage,
   type LookupAsk,
   type OpenAnswer,
   type OpenAsk,
+  type PageAnswer,
+  type PageAsk,
   type PendingSubmit,
   type SubmitRead,
   type ViewDataset,
@@ -192,6 +195,13 @@ export interface ViewParentPorts {
    *  slug and builds the address from `{ cid, id }`, which is what keeps a page from sending a
    *  visitor out of the app it is part of. */
   navigate?: ((ask: OpenAsk) => boolean | Promise<boolean>) | undefined;
+  /** The next rows of an index past the window the view was handed, read by the host after the row
+   *  whose id is `ask.after` (or from the top when it is absent), in the order and page size its
+   *  declaration caps. `more` is whether another page may follow.
+   *
+   *  OPTIONAL, and a host without it answers `known: false`. Absence is "nobody looked", never "there
+   *  is nothing more". */
+  page?: ((ask: PageAsk) => Promise<{ rows: ViewDataset; more: boolean }>) | undefined;
   /** What to do about an intent. Omitted, every one is refused {@link READ_ONLY}.
    *
    *  A GETTER: a host holding this in a reactive prop can have it replaced under the parent, and a
@@ -226,6 +236,44 @@ const stateMessage = (ports: ViewParentPorts): Record<string, unknown> => {
     return { type: VIEW_MESSAGE.state, collections };
   }
   return { type: VIEW_MESSAGE.state, collections, viewer: { ...(viewer ?? {}), ...(mine === undefined ? {} : { mine }) } };
+};
+
+/** The answer to a `page`, posted to the channel the ask ARRIVED on — a read can outlive the
+ *  document that asked, and its rows belong to nobody else. */
+const answerPage = (channel: Channel | null, requestId: string, answer: PageAnswer) => {
+  channel?.post({ type: VIEW_MESSAGE.pageResult, requestId, ...answer });
+};
+const UNREAD: PageAnswer = { known: false, rows: [], more: false };
+
+/** Read the next rows of an index — with a READ, and never with a guess. Three outcomes, as for a
+ *  lookup: no port, a read that threw, or rows. */
+const turnPage = async (ports: ViewParentPorts, channel: Channel | null, ask: PageAsk) => {
+  const port = ports.page;
+  if (port === undefined) {
+    answerPage(channel, ask.requestId, UNREAD);
+    return;
+  }
+  const read = await Promise.resolve()
+    .then(() => port(ask))
+    .catch((error: unknown) => {
+      ports.defect(error, ask.requestId);
+      return null;
+    });
+  answerPage(channel, ask.requestId, read === null ? UNREAD : { known: true, ...read });
+};
+
+/** A `page`, if this is one: read it, or refuse it — answered as a PAGE either way, for the reason
+ *  a refused lookup is answered as a lookup: the view waits on `pageResult` and reads `known`.
+ *  Returns false for anything that is not a page, so the caller reads it as something else. */
+const routePage = (ports: ViewParentPorts, channel: Channel | null, data: Record<string, unknown>, config: ViewSubmitConfig | null): boolean => {
+  const paging = readPageMessage(data, config);
+  if (paging.ok) {
+    void turnPage(ports, channel, paging.ask);
+    return true;
+  }
+  if (paging.reason === "not-a-page") return false;
+  answerPage(channel, paging.requestId, UNREAD);
+  return true;
 };
 
 export const viewParent = (ports: ViewParentPorts, config: () => ViewSubmitConfig | null, nonce: () => string, cells: BridgeCells) => {
@@ -415,6 +463,9 @@ export const viewParent = (ports: ViewParentPorts, config: () => ViewSubmitConfi
       // with no `known` at all — the shape it cannot tell apart from "nobody looked". Both refusals
       // mean the same thing to the page: nothing was read, so nothing is known.
       answerLookup(asked.requestId, { known: false, found: false });
+      return;
+    }
+    if (routePage(ports, open, data, config())) {
       return;
     }
     const wanted = readOpenMessage(data, config()?.articleCid ?? null);

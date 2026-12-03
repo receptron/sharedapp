@@ -29,6 +29,9 @@ export interface ViewSubmitConfig {
    *  cid `view.open` may name. Absent on every app that publishes none, where an open has no page
    *  to reach and is refused. */
   articleCid?: string | undefined;
+  /** The collections this view may ask the NEXT rows of — the index collections its declaration
+   *  caps (`limit` marked `paged`). Absent or empty, every `page` is refused. See {@link pagedCidsOf}. */
+  paged?: readonly string[] | undefined;
 }
 
 /** One dataset, as the view receives it. */
@@ -253,6 +256,70 @@ export interface OpenAnswer {
   opened: boolean;
   reason?: OpenRefusal | "no-navigation";
 }
+
+/** A view asking for the next rows of an index: which collection, and the id of the last row it
+ *  already holds. Without `after` it is the first page — the same rows the view was handed. */
+export interface PageAsk {
+  requestId: string;
+  cid: string;
+  after?: string;
+}
+
+/** WHAT `after` MAY BE: a Firestore document id, which the host reads to continue after. Anything
+ *  that is not one is refused rather than sent to the database: a `/` would address another path,
+ *  `.` and `..` are not ids, and a `__name__`-shaped id is reserved. */
+const PAGE_AFTER = /^(?!\.\.?$)(?!__.*__$)[^/]{1,1500}$/u;
+
+/** Why a page will not be read. `not-a-page` means THIS IS NOT ONE — the caller reads the message as
+ *  something else and nobody is waiting. The other two mean it is one and will not be served, so the
+ *  page's promise has to be settled with them. */
+export type PageRefusal = "not-a-page" | "invalid-page" | "unknown-collection";
+
+export type PageRead = { ok: true; ask: PageAsk } | { ok: false; reason: PageRefusal; requestId: string };
+
+/** Read a `page`, against the collections this view may page.
+ *
+ *  A cid outside that list is refused rather than read: the host would otherwise run a query the
+ *  declaration never shaped — a collection with no order to continue in, or one whose rows are whole
+ *  records, which the byte budget at publish never priced for a reader who keeps asking. */
+export const readPageMessage = (data: unknown, config: ViewSubmitConfig | null): PageRead => {
+  if (!isRecord(data) || data.type !== VIEW_MESSAGE.page || typeof data.requestId !== "string" || data.requestId === "") {
+    return { ok: false, reason: "not-a-page", requestId: "" };
+  }
+  const after = data.after;
+  if (typeof data.cid !== "string" || data.cid === "" || (after !== undefined && (typeof after !== "string" || !PAGE_AFTER.test(after)))) {
+    return { ok: false, reason: "invalid-page", requestId: data.requestId };
+  }
+  if (!(config?.paged ?? []).includes(data.cid)) {
+    return { ok: false, reason: "unknown-collection", requestId: data.requestId };
+  }
+  return { ok: true, ask: { requestId: data.requestId, cid: data.cid, ...(after === undefined ? {} : { after }) } };
+};
+
+/** What the host read, as the view is told it.
+ *
+ *  `known: false` is "nobody looked" — no `page` port, a refused ask, or a read that failed — and a
+ *  page must not draw it as the end of the index. `more` is the host's word that another page may
+ *  follow; `false` with `known: true` is the end. */
+export interface PageAnswer {
+  known: boolean;
+  rows: ViewDataset;
+  more: boolean;
+}
+
+/** The cids a PROJECTED VIEW marks `paged` — what a host puts in {@link ViewSubmitConfig.paged}.
+ *
+ *  Reads both shapes a view is published in: the public page's `limit` map keyed by cid, and a
+ *  tier view's `collections`, each carrying its own `limit`. Reads the PARSED document, so anything
+ *  malformed is left out rather than offered. */
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+
+export const pagedCidsOf = (view: unknown): string[] => {
+  if (!isRecord(view)) return [];
+  const capped = isRecord(view.limit) ? Object.entries(view.limit) : [];
+  const listed = isList(view.collections) ? view.collections.flatMap((entry): [unknown, unknown][] => (isRecord(entry) ? [[entry.cid, entry.limit]] : [])) : [];
+  return [...capped, ...listed].flatMap(([cid, cap]) => (typeof cid === "string" && isRecord(cap) && cap.paged === true ? [cid] : []));
+};
 
 /** What a frame may say about ITSELF, and the only codes a parent will hear.
  *

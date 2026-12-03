@@ -366,8 +366,20 @@ export interface ProjectedViewCollection {
    *  `where`, so ordering it needs a COMPOSITE INDEX that no deployment has —
    *  the read would fail rather than narrow. The gate refuses the pair
    *  (`viewLimitProblems`); this omits it, so a projection can never promise a
-   *  read that errors. */
-  limit?: { rows: number; field: string };
+   *  read that errors.
+   *
+   *  `paged` marks the one case a reader may ask for MORE past the window: an index, whose rows are
+   *  the copy's few declared fields (`collectionIndex.ts`), so a reader who keeps asking pays for
+   *  headlines and never for whole records. Absent everywhere else, and a reader that does not know
+   *  the key offers no paging — the window it always drew. */
+  limit?: ViewCap;
+}
+
+/** A view's cap on one collection — see {@link ProjectedViewCollection.limit}. */
+export interface ViewCap {
+  rows: number;
+  field: string;
+  paged?: true;
 }
 
 /** How a participant reaches `cid`, or null if they cannot.
@@ -442,7 +454,7 @@ export function limitFor(app: AuthoredApp, view: NormalizedView, scope: Projecte
   const rows = view.limit !== undefined && Object.hasOwn(view.limit, scope.cid) ? view.limit[scope.cid] : undefined;
   const field = orderFieldOf(app, scope.cid);
   if (rows === undefined || field === undefined || scope.scope === "own") return scope;
-  return { ...scope, limit: { rows, field } };
+  return { ...scope, limit: { rows, field, ...(indexSourceOf(app, scope.cid) === undefined ? {} : { paged: true as const }) } };
 }
 
 /** The declaration as one non-public audience may see it — the document

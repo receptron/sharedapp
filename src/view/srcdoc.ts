@@ -112,6 +112,12 @@ const channelScript = (): string => `
       if (settle) { pending.delete(data.requestId); settle({ known: data.known === true, found: data.found === true, record: data.record }); }
       return;
     }
+    if (data.type === ${JSON.stringify(VIEW_MESSAGE.pageResult)}) {
+      const settle = pending.get(data.requestId);
+      // \`known: false\` is "nobody looked" -- not the end of the index.
+      if (settle) { pending.delete(data.requestId); settle({ known: data.known === true, rows: Array.isArray(data.rows) ? data.rows : [], more: data.more === true }); }
+      return;
+    }
     if (data.type === ${JSON.stringify(VIEW_MESSAGE.openResult)}) {
       const settle = pending.get(data.requestId);
       // ALWAYS SENT, success included -- a host may navigate within the page,
@@ -407,6 +413,18 @@ ${gestureScript()}
      *  while the answer is in flight. Read it to RECOVER, not to continue. */
     open(cid, id) {
       return request({ type: ${JSON.stringify(VIEW_MESSAGE.open)}, cid, id });
+    },
+    /** The NEXT rows of an index past the window this page was handed, after
+     *  the row whose id is \`after\` -- pass the last row's \`id\`, or nothing for
+     *  the first page. Only a collection the app keeps as an index (\`indexOf\`)
+     *  and caps with \`limit\` can be paged; the host picks the order and the
+     *  page size.
+     *
+     *  Answers { known, rows, more }. \`known: false\` means nobody looked -- a
+     *  host that does not page, or a collection that cannot be -- and is NOT
+     *  the end of the list. \`more: false\` with \`known: true\` is. */
+    page(cid, after) {
+      return request(after === undefined ? { type: ${JSON.stringify(VIEW_MESSAGE.page)}, cid } : { type: ${JSON.stringify(VIEW_MESSAGE.page)}, cid, after });
     },
     transition(cid, itemId, to) {
       return request({ type: ${JSON.stringify(VIEW_MESSAGE.intent)}, kind: "transition", cid, itemId, to });

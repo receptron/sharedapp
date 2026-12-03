@@ -182,9 +182,9 @@ export default tseslint.config(
     rules: { "sonarjs/no-try-promise": "off" },
   },
   {
-    // These four run the srcdoc bootstrap under `node:vm` — evaluating the injected script IS the
+    // These five run the srcdoc bootstrap under `node:vm` — evaluating the injected script IS the
     // test, and it is the only way to prove what the frame's own code does with a message.
-    files: ["test/test_viewGesture.ts", "test/test_viewLookup.ts", "test/test_viewNotice.ts", "test/test_viewOpen.ts"],
+    files: ["test/test_viewGesture.ts", "test/test_viewLookup.ts", "test/test_viewNotice.ts", "test/test_viewOpen.ts", "test/test_viewPage.ts"],
     rules: { "sonarjs/code-eval": "off" },
   },
   {
@@ -281,15 +281,17 @@ export default tseslint.config(
     rules: { "max-lines": ["error", { max: 1535, skipBlankLines: true, skipComments: true }] },
   },
   {
+    // 208 -> 211 for `view.page`: only the call that routes it — reading and answering a page live
+    // outside `viewParent` (`routePage`, `turnPage`).
     files: ["src/view/parent.ts"],
-    rules: { "max-lines-per-function": ["error", { max: 208, skipBlankLines: true, skipComments: true, IIFEs: true }] },
+    rules: { "max-lines-per-function": ["error", { max: 211, skipBlankLines: true, skipComments: true, IIFEs: true }] },
   },
   {
     // The bootstrap is ONE template literal, so `skipComments` does not apply to it: what a page
     // author reads about `view.open` is string content, and counts. Raising this is what documenting
     // a verb costs, and it is cheaper than the alternative — a page that cannot get out of the
-    // frame because nobody could see how.
+    // frame because nobody could see how. 117 -> 129 for `view.page`.
     files: ["src/view/srcdoc.ts"],
-    rules: { "max-lines-per-function": ["error", { max: 117, skipBlankLines: true, skipComments: true, IIFEs: true }] },
+    rules: { "max-lines-per-function": ["error", { max: 129, skipBlankLines: true, skipComments: true, IIFEs: true }] },
   },
 );
