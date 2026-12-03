@@ -182,9 +182,9 @@ export default tseslint.config(
     rules: { "sonarjs/no-try-promise": "off" },
   },
   {
-    // These five run the srcdoc bootstrap under `node:vm` — evaluating the injected script IS the
+    // These run the srcdoc bootstrap under `node:vm` — evaluating the injected script IS the
     // test, and it is the only way to prove what the frame's own code does with a message.
-    files: ["test/test_viewGesture.ts", "test/test_viewLookup.ts", "test/test_viewNotice.ts", "test/test_viewOpen.ts", "test/test_viewPage.ts"],
+    files: ["test/test_seats.ts", "test/test_viewGesture.ts", "test/test_viewLookup.ts", "test/test_viewNotice.ts", "test/test_viewOpen.ts", "test/test_viewPage.ts"],
     rules: { "sonarjs/code-eval": "off" },
   },
   {

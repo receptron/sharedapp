@@ -33,6 +33,7 @@ import { statusFieldOf } from "./statusField.js";
 import type { ProjectedAgent } from "./appAgents.js";
 import { byText } from "./byText.js";
 import { indexSourceOf, orderFieldOf } from "./collectionIndex.js";
+import type { Capacities } from "./view/seats.js";
 
 /** The audiences a view may be written for. A CLOSED set: each one names a
  *  tier with a rule behind it, so an unknown value has nowhere to be
@@ -486,6 +487,9 @@ export interface AppViewConfigDoc extends Record<string, unknown> {
    *  document by being admitted to the tier, so the brief is readable by
    *  exactly the audience it is addressed to and by nobody else. */
   agents?: ProjectedAgent[];
+  /** How many seats each capacity collection this audience reaches holds — see `view/seats.ts`. A page's
+   *  host reads `counters/{cid}` beside it and hands the view what is left. Absent when none. */
+  capacity?: Capacities;
   publishedAt: number;
 }
 

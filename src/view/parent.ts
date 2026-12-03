@@ -160,6 +160,14 @@ export interface ViewParentPorts {
    *  `/m` or `/p` can read their own row exactly as a visitor on `/a` can, and the member parent
    *  answering `known: false` to all of them was a gap rather than a policy. */
   mine?: (() => Record<string, ViewDataset> | undefined) | undefined;
+  /** SEATS LEFT, per capacity collection — `seatsOf` over the published capacities and the counters
+   *  the host reads (`seats.ts`). Sent beside `collections` in every state message, so a host that
+   *  follows the counters calls `sendState` when one moves, exactly as it does when rows change.
+   *
+   *  OPTIONAL, and a GETTER that may answer `undefined`, like `mine`: omitted or not yet read, the
+   *  key is left out of the message and the page reads every collection as unknown — never as full,
+   *  and never as open. */
+  seats?: (() => Record<string, number> | undefined) | undefined;
   /** Write the record a confirmation was accepted for.
    *
    *  OPTIONAL — a host that reads and never writes (MulmoTerminal's headless run) leaves it out and
@@ -232,10 +240,12 @@ const stateMessage = (ports: ViewParentPorts): Record<string, unknown> => {
   const collections = ports.state();
   const viewer = ports.viewer?.();
   const mine = ports.mine?.();
+  const seats = ports.seats?.();
+  const seatsPart = seats === undefined ? {} : { seats };
   if (viewer === undefined && mine === undefined) {
-    return { type: VIEW_MESSAGE.state, collections };
+    return { type: VIEW_MESSAGE.state, collections, ...seatsPart };
   }
-  return { type: VIEW_MESSAGE.state, collections, viewer: { ...(viewer ?? {}), ...(mine === undefined ? {} : { mine }) } };
+  return { type: VIEW_MESSAGE.state, collections, viewer: { ...(viewer ?? {}), ...(mine === undefined ? {} : { mine }) }, ...seatsPart };
 };
 
 /** Hand the host its own defect, and survive a `defect` hook that throws in turn. Its throw has

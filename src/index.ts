@@ -136,3 +136,6 @@ export { agentsFor, agentCids, agentTierCids, AGENT_ID_PATTERN, AGENT_INSTRUCTIO
 // Who can do what, read off the declaration: every collection against every kind of reader, each
 // cell naming the keys the rules decide it by.
 export { aclMatrix, ACL_ROLES, type AclMatrix, type AclCollectionRow, type AclCell, type AclGrant, type AclRole, type AclRows } from "./aclMatrix.js";
+
+// The capacity each audience's document carries, so a host can tell a view how many seats are left.
+export { capacityFor } from "./seats.js";

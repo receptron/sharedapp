@@ -117,3 +117,7 @@ export {
 // else, so a re-export reaching a sibling of it 404s and takes the whole runtime down with it.
 // Its own tests could not see that; the browser was the only thing that could.
 export { projectedWriteOf, projectedWritesOf } from "./writeRead.js";
+
+// Seats left in a `capacity` collection: the published capacity and the counter, read into what a
+// view is handed. On this subpath for `writeRead`'s reason above — it is the host's job.
+export { readCapacities, seatsLeft, seatsOf, type Capacities, type SeatsLeft } from "./seats.js";
