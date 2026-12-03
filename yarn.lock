@@ -20,68 +20,68 @@
     hashery "^1.5.1"
     keyv "^5.6.0"
 
-"@duckdb/node-api@^2.0.0-r.1":
-  version "2.0.0-r.1"
-  resolved "https://registry.yarnpkg.com/@duckdb/node-api/-/node-api-2.0.0-r.1.tgz#b9dc5fbba251f677ce8f28d3269ab8b955bd3545"
-  integrity sha512-SA4oG7X9UNpSJsr99b7rbJxSs7n5KqMEGV1kC04TxdsYHjGH6w4kGEOiC/yXzvgWr6Jd1WRQD9RUPTX6qGdEwg==
+"@duckdb/node-api@^2.0.1-r.1":
+  version "2.0.1-r.1"
+  resolved "https://registry.yarnpkg.com/@duckdb/node-api/-/node-api-2.0.1-r.1.tgz#09e4e0712acbaf62bce68df6ebf175d6879aaa33"
+  integrity sha512-YAuAEZOgd511AZkXl0i3c7WFlTdIE6hEa5avih+fwJ+FYgkhgyis9IU7b++IEadT2+9tGRh8QZK9qALOtLwdXw==
   dependencies:
-    "@duckdb/node-bindings" "2.0.0-r.1"
+    "@duckdb/node-bindings" "2.0.1-r.1"
 
-"@duckdb/node-bindings-darwin-arm64@2.0.0-r.1":
-  version "2.0.0-r.1"
-  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-darwin-arm64/-/node-bindings-darwin-arm64-2.0.0-r.1.tgz#3d7b6fef2d9bdebda1513ede4d54a1cb1a6e0c60"
-  integrity sha512-vay0TmtEaUM7Dm7z1nXlxy2KOcwlY3Xq+wAHRbkuOYmJu//qjcZBT7ijT4qE6m5qGyuLSOiq3w36ShCYApL4yg==
+"@duckdb/node-bindings-darwin-arm64@2.0.1-r.1":
+  version "2.0.1-r.1"
+  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-darwin-arm64/-/node-bindings-darwin-arm64-2.0.1-r.1.tgz#50b474a7f1f059b8d4359c08afd216abf73f737f"
+  integrity sha512-QifZjrl3fev63wEIDpSNVdvClA0TdZ/4KAlBwmfdymdG57xPZihGak5PbHmT4IC4V7bgV6nzembJkz6qf/2gXQ==
 
-"@duckdb/node-bindings-darwin-x64@2.0.0-r.1":
-  version "2.0.0-r.1"
-  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-darwin-x64/-/node-bindings-darwin-x64-2.0.0-r.1.tgz#ebd5ff4db54eb982d030d263e378590c22244357"
-  integrity sha512-mkPKjf7YR6xk8r5nVyHYjbybrQxMW+mfXJwl2otSKi8bireJV+xaOodyxqzP2cqPB95rpIg1owfYjFfUyLi7NQ==
+"@duckdb/node-bindings-darwin-x64@2.0.1-r.1":
+  version "2.0.1-r.1"
+  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-darwin-x64/-/node-bindings-darwin-x64-2.0.1-r.1.tgz#209d874e4edf0128aefc1b74eaca03654555c5c4"
+  integrity sha512-aEHIDa/isgQLUzkxAbgOhsu4oE8IunLzBS+/90Jnxab892FQ1HJa+AcXTaoWrDZLPfhOA+HKniN68QK6ioZ1wA==
 
-"@duckdb/node-bindings-linux-arm64-musl@2.0.0-r.1":
-  version "2.0.0-r.1"
-  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-linux-arm64-musl/-/node-bindings-linux-arm64-musl-2.0.0-r.1.tgz#7f6cb4703fd3fb4b3fedd316993339d2fc5a684e"
-  integrity sha512-AAmQa/uI4LDfyY7zldUwU0Qnpv+yjQPxr0k2uJQylo0tyXWzQ1O0bBWfnDmN0ulym124gFRwr+fzlHyvxCt1FA==
+"@duckdb/node-bindings-linux-arm64-musl@2.0.1-r.1":
+  version "2.0.1-r.1"
+  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-linux-arm64-musl/-/node-bindings-linux-arm64-musl-2.0.1-r.1.tgz#ab1afbb4f649e86362a41a25ade56de63e96b0bb"
+  integrity sha512-b4Lo5+ioDQDq+SghRTusUzAZh8FP1yM60Boe61Re0ffibhFGsh7tuIWiTuoARTDAH7uof3Yy4NYD1GCw/dpjPw==
 
-"@duckdb/node-bindings-linux-arm64@2.0.0-r.1":
-  version "2.0.0-r.1"
-  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-linux-arm64/-/node-bindings-linux-arm64-2.0.0-r.1.tgz#9a304bf0d0ee162635d2f22fb7c8fb74b92f25bf"
-  integrity sha512-V+oOWVY8qq7t5Uh+j8Hf+iwb4pLx2GsxAso1oGBP7ubf38QN1FGoPclJ8ByZob+ZcLdSDgwlS7QUbMB9pnCi2A==
+"@duckdb/node-bindings-linux-arm64@2.0.1-r.1":
+  version "2.0.1-r.1"
+  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-linux-arm64/-/node-bindings-linux-arm64-2.0.1-r.1.tgz#13eb57412b738128ae8197c19eb0abd007387171"
+  integrity sha512-nJv2mDZo3BsGhEo/q+F4gh5Icc6ch3tYo8DvgNJNLPEiwiK8qvMds23uZG7i78uUV3n5VUxch1I0VqYsa/8ezQ==
 
-"@duckdb/node-bindings-linux-x64-musl@2.0.0-r.1":
-  version "2.0.0-r.1"
-  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-linux-x64-musl/-/node-bindings-linux-x64-musl-2.0.0-r.1.tgz#f2e1ac7b97fea1843ee835bdd466f393047d7251"
-  integrity sha512-8GCE/ye+w5GJsCgAk2owUyQA55rtoiBRe2T8A42CaqGbNNZm9hOj3C96d6flT82p7YhQVA8AzA40k9Pn30kJDg==
+"@duckdb/node-bindings-linux-x64-musl@2.0.1-r.1":
+  version "2.0.1-r.1"
+  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-linux-x64-musl/-/node-bindings-linux-x64-musl-2.0.1-r.1.tgz#67b3a84d92dd47d166fdaad048d428a89c5a8c58"
+  integrity sha512-PiEMFB3c3cH7Y1SwkTF749M/bOlzhBP/xlc/QwaHgKJPstNEfSWe8S3Q0XQrlbcYxokJJG83g3Q8EQVjnmbtkg==
 
-"@duckdb/node-bindings-linux-x64@2.0.0-r.1":
-  version "2.0.0-r.1"
-  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-linux-x64/-/node-bindings-linux-x64-2.0.0-r.1.tgz#06900f50522f56c735e47902a1098958862ea134"
-  integrity sha512-0VdXZQlCnD6oWwJABkp3ihZGBic/6Ora4PQekHv9jwa4Fe2OVcgm0hGtn6yyNGhURVDzZllMITEF98zdo6ussQ==
+"@duckdb/node-bindings-linux-x64@2.0.1-r.1":
+  version "2.0.1-r.1"
+  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-linux-x64/-/node-bindings-linux-x64-2.0.1-r.1.tgz#581d7a11abacafb91300cae5992447dca887919f"
+  integrity sha512-BTVwKGQ1Np/CkOhNq5VNDJRJHKC6+XgVJ23wqjxviHDGdkeFmnfdCs6OzUADQ42BTKhnBzh+5bKQX1lB0gbo9A==
 
-"@duckdb/node-bindings-win32-arm64@2.0.0-r.1":
-  version "2.0.0-r.1"
-  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-win32-arm64/-/node-bindings-win32-arm64-2.0.0-r.1.tgz#346516172e9ef89157f93efcb08ed527d0727bf0"
-  integrity sha512-k47ASHylCPfUe7H+MvaNqsSwXGv8fjxixMF0vqJghp/wUUdAERMi1WNkPIjOj31cJ+O0x+Srdlfe4N0Diofm7Q==
+"@duckdb/node-bindings-win32-arm64@2.0.1-r.1":
+  version "2.0.1-r.1"
+  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-win32-arm64/-/node-bindings-win32-arm64-2.0.1-r.1.tgz#27b53a49d6e68451f4146b8a6832311d03353e3e"
+  integrity sha512-v22ziq/h3+mYkqY29EU5ej56wEh3I/wyEBFbDne0L0NmX+JF2y+1NTeZfJP23uT/CmrMqj0ehb4rBjMH+DSo/Q==
 
-"@duckdb/node-bindings-win32-x64@2.0.0-r.1":
-  version "2.0.0-r.1"
-  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-win32-x64/-/node-bindings-win32-x64-2.0.0-r.1.tgz#2acbb69f98f655ddc562e4c93e7ee92d0b76ffb8"
-  integrity sha512-8moS6xWPmM4UahiUhkfNSPFQG+7kpN2zu8w39C+K9Xgn8Z4Ctu5jOSTdXlybYrLofLH8jwgoNFiUOLMXLD4giw==
+"@duckdb/node-bindings-win32-x64@2.0.1-r.1":
+  version "2.0.1-r.1"
+  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings-win32-x64/-/node-bindings-win32-x64-2.0.1-r.1.tgz#e51282040298e9f39d29c6e350cb7c0a8ede3e93"
+  integrity sha512-tIyo4NP52GhxRz5ReL9wy6JqcMNfsRr2mVOO40lsx9GB8jE1SRyXZEVFoIskQST8jTiSZV+ezLOPIof62Va/SA==
 
-"@duckdb/node-bindings@2.0.0-r.1":
-  version "2.0.0-r.1"
-  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings/-/node-bindings-2.0.0-r.1.tgz#293aa12e050ee8d4fae992c356ffa0b56d7196b1"
-  integrity sha512-R8mrpS9FFUNUL5Xi4NgirZWuP9/1KVEqy6b91a7s7TptIKnu4ZZLch3yBrN+GeWz3hoo5RUctfbaORLRFgqgwQ==
+"@duckdb/node-bindings@2.0.1-r.1":
+  version "2.0.1-r.1"
+  resolved "https://registry.yarnpkg.com/@duckdb/node-bindings/-/node-bindings-2.0.1-r.1.tgz#62638176a01e075066c90194035f0b8d96e24034"
+  integrity sha512-Na56IXKC/Rz7wE41VtTyPyX5Q+MtjYWPKcqOdK3kB2TcirUHVRHJUivmspiBP2ImWCnkX5Ko/rp+j5hw+ohdng==
   dependencies:
     detect-libc "^2.1.2"
   optionalDependencies:
-    "@duckdb/node-bindings-darwin-arm64" "2.0.0-r.1"
-    "@duckdb/node-bindings-darwin-x64" "2.0.0-r.1"
-    "@duckdb/node-bindings-linux-arm64" "2.0.0-r.1"
-    "@duckdb/node-bindings-linux-arm64-musl" "2.0.0-r.1"
-    "@duckdb/node-bindings-linux-x64" "2.0.0-r.1"
-    "@duckdb/node-bindings-linux-x64-musl" "2.0.0-r.1"
-    "@duckdb/node-bindings-win32-arm64" "2.0.0-r.1"
-    "@duckdb/node-bindings-win32-x64" "2.0.0-r.1"
+    "@duckdb/node-bindings-darwin-arm64" "2.0.1-r.1"
+    "@duckdb/node-bindings-darwin-x64" "2.0.1-r.1"
+    "@duckdb/node-bindings-linux-arm64" "2.0.1-r.1"
+    "@duckdb/node-bindings-linux-arm64-musl" "2.0.1-r.1"
+    "@duckdb/node-bindings-linux-x64" "2.0.1-r.1"
+    "@duckdb/node-bindings-linux-x64-musl" "2.0.1-r.1"
+    "@duckdb/node-bindings-win32-arm64" "2.0.1-r.1"
+    "@duckdb/node-bindings-win32-x64" "2.0.1-r.1"
 
 "@esbuild/aix-ppc64@0.28.2":
   version "0.28.2"
@@ -220,12 +220,7 @@
   dependencies:
     eslint-visitor-keys "^3.4.3"
 
-"@eslint-community/regexpp@^4.12.2", "@eslint-community/regexpp@^4.8.0":
-  version "4.12.3"
-  resolved "https://registry.yarnpkg.com/@eslint-community/regexpp/-/regexpp-4.12.3.tgz#332c2660e7dd03ce7017ea3354123fb19b21cdd6"
-  integrity sha512-R76UKbvsqI68DJJVTVyqFKqU98CN4+B+acxNfEA2IFarSzP0SjtKf/3+fFiXzTyv5Fj3PxLkGHe2wnVWWMxobQ==
-
-"@eslint-community/regexpp@^4.12.3":
+"@eslint-community/regexpp@^4.12.2", "@eslint-community/regexpp@^4.12.3", "@eslint-community/regexpp@^4.8.0":
   version "4.12.4"
   resolved "https://registry.yarnpkg.com/@eslint-community/regexpp/-/regexpp-4.12.4.tgz#b1717296e3e9814785ada3e3b0e431ac67253af3"
   integrity sha512-1qH3WeISXHFS8P3QI0lntHlMrlfTh1OarxlRbPNDEkSCqoyXC3apBE7MDyRKOL8HpuW48aQtff30wvEFww/4ww==
@@ -330,12 +325,12 @@
   resolved "https://registry.yarnpkg.com/@mulmoclaude/common/-/common-1.6.0.tgz#b20164c81ce1e4fadf7bb827b62a0719ff2d3e20"
   integrity sha512-pXVxlmI63AJtOTdDk81M2a9U6f5RcqfKoqgVbK+INm/OsN3hEWASCj8hFyiZSdQ0q2jzjPpGqcZI9JGbNQFRqQ==
 
-"@mulmoclaude/core@^7.7.2":
-  version "7.7.2"
-  resolved "https://registry.yarnpkg.com/@mulmoclaude/core/-/core-7.7.2.tgz#af9040898812d21b62de45cb666d562c79c7d6f6"
-  integrity sha512-4OKSsYERi5zMuqKnrLTotdD6DdR431G74Ke8m0CUSLDmPVDDJl9rI6wYBukKxLyCqgFHNkkuIaIMC0ugCCkimg==
+"@mulmoclaude/core@^7.9.1":
+  version "7.9.1"
+  resolved "https://registry.yarnpkg.com/@mulmoclaude/core/-/core-7.9.1.tgz#7bc08b1f2550fdc9b39ae68c06e16c1c52c7097d"
+  integrity sha512-ceQdhoieqWKSksnncpqB2XLH0nSEGTRz+VFVZLOfuQa54NJsjJkCYcYD1yYRknvYl5HckY55GHqGkb/WSF2O/g==
   dependencies:
-    "@duckdb/node-api" "^2.0.0-r.1"
+    "@duckdb/node-api" "^2.0.1-r.1"
     "@gui-chat-plugin/common" "^0.1.0"
     "@mulmoclaude/common" "^1.6.0"
     "@mulmoclaude/markdown-utils" "^3.0.4"
@@ -1101,10 +1096,10 @@ marked@^18.3.0:
   resolved "https://registry.yarnpkg.com/marked/-/marked-18.4.0.tgz#047aea549843281a505590b22c2bb5c8ffdda43b"
   integrity sha512-evbvoaiBPFO2lk2kSkIbrwjPMuX/HjKyefPdZbtwccsJWY91xlLF/SzB5hRsAOwStztmKC09i+IGsUcTYMt//A==
 
-"minimatch@6 || 7 || 8 || 9 || 10", minimatch@^11.0.1, minimatch@^11.0.5, minimatch@^11.0.9:
-  version "11.0.9"
-  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.9.tgz#00d0088671fa0d872ba1e2578f5abf3be0fe878e"
-  integrity sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==
+"minimatch@6 || 7 || 8 || 9 || 10", minimatch@^11.0.1, minimatch@^11.0.5, minimatch@^11.0.6, minimatch@^11.0.9:
+  version "11.0.10"
+  resolved "https://registry.yarnpkg.com/minimatch/-/minimatch-11.0.10.tgz#082ab490cc2f93849ecd04eed8175060fdd7c5c8"
+  integrity sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==
   dependencies:
     "@isaacs/nonrecursive-glob-match" "^1.1.0"
     brace-expansion "^5.0.12"
@@ -1194,10 +1189,10 @@ prelude-ls@^1.2.1:
   resolved "https://registry.yarnpkg.com/prelude-ls/-/prelude-ls-1.2.1.tgz#debc6489d7a6e6b0e7611888cec880337d316396"
   integrity sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==
 
-prettier@^3.10.1:
-  version "3.10.1"
-  resolved "https://registry.yarnpkg.com/prettier/-/prettier-3.10.1.tgz#00b1c1872f9650ec22093d5bdafdca0fe6760f77"
-  integrity sha512-70vp3ZUYoPlFbF9uiTdXHUUCGEIp7d4+6p+8DYbkm2jP7x/3i/paXVF6dopSI3zd/CEitrZN1rc4i85xWmmXlg==
+prettier@^3.10.2:
+  version "3.10.2"
+  resolved "https://registry.yarnpkg.com/prettier/-/prettier-3.10.2.tgz#b5cecbafb490b54f749723ca735ee3407a5834c9"
+  integrity sha512-VQGIFOC0JNYLvfT57+Tre9wvgpc1Njx0JcnTDwRD6IFQGPTfPMghvi2A7gSwa/I0emKTK4KpBIN4mWYHyCDNDQ==
 
 punycode@^2.1.0:
   version "2.3.1"
@@ -1301,12 +1296,7 @@ ts-api-utils@^2.5.0:
   resolved "https://registry.yarnpkg.com/ts-api-utils/-/ts-api-utils-2.5.0.tgz#4acd4a155e22734990a5ed1fe9e97f113bcb37c1"
   integrity sha512-OJ/ibxhPlqrMM0UiNHJ/0CKQkoKF243/AEmplt3qpRgkW8VG7IfOS41h7V8TjITqdByHzrjcS/2si+y4lIh8NA==
 
-"tslib@1 || 2":
-  version "2.9.1"
-  resolved "https://registry.yarnpkg.com/tslib/-/tslib-2.9.1.tgz#8986213ba2f17f38ba39a7c43d0e565a9134ff5f"
-  integrity sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==
-
-tslib@^1.8.1:
+"tslib@1 || 2", tslib@^1.8.1:
   version "1.14.1"
   resolved "https://registry.yarnpkg.com/tslib/-/tslib-1.14.1.tgz#cf2d38bdc34a134bcaf1091c41f6619e2f672d00"
   integrity sha512-Xni35NKzjgMrwevysHTCArtLDpPvye8zV/0E4EyYn43P7/7qvQwPh9BGkHewbMulVntbigmcT7rdX3BNo9wRJg==
