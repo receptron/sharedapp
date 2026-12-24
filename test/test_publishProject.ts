@@ -77,7 +77,7 @@ test("the submit window is lowered to epoch millis", () => {
   const { app } = projectApp(authored(), [], STAMP, null);
   const submit = publishedSubmit(app, "bookings");
   assert.deepEqual(submit.window, { fromMs: Date.parse("2026-09-01T00:00:00Z"), untilMs: Date.parse("2026-09-30T23:59:59Z") });
-  assert.deepEqual(Object.keys(submit.window as object).sort(byText), ["fromMs", "untilMs"], "the ISO form must not survive alongside the millis");
+  assert.deepEqual(Object.keys(submit.window).sort(byText), ["fromMs", "untilMs"], "the ISO form must not survive alongside the millis");
 });
 
 test("a submit that declares no window publishes NO window key, not an empty one", () => {
