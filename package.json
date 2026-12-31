@@ -49,7 +49,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@mulmoclaude/core": "^7.16.0",
+    "@mulmoclaude/core": "^7.18.0",
     "@types/node": "^26.6.12",
     "eslint": "^10.17.0",
     "eslint-plugin-security": "^4.2.1",
